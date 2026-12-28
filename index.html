@@ -18,7 +18,7 @@
   Что где искать (поиск по словам в кавычках):
     «ЦВЕТА»      фон, акцент, хвоя, гирлянда, бумага, картон
     «ТЕКСТЫ»     заголовок, кнопки, подписи
-    «НАСТРОЙКИ»  общая база, размер ёлки, игрушки и подсказки к ним, цвета стекла
+    «НАСТРОЙКИ»  общая база, свет и снег, размер ёлки, игрушки и подсказки к ним, цвета стекла
     «ФОРМЫ»      из чего собрана каждая игрушка
 
   В самом конце лежат шрифты и библиотека three.js. Их менять не нужно.
@@ -51,6 +51,7 @@
   --frost: #eef7f3;         /* иней */
   --frost-power: .6;        /* сколько инея: 0 нет, 1 много */
   --lamps: #ff9a45;         /* гирлянда */
+  --snow: #f4faff;          /* снег: хлопья и шапки на лапах */
   --star: #f5b93a;
   --bucket: #f3f0e4;
   --bucket-rim: #00a600;
@@ -152,6 +153,7 @@ h1 { font-size: 54px; line-height: 1; letter-spacing: -.01em; text-wrap: balance
   background: linear-gradient(#dfdac5 0 50%, #f6f3e6 50% 88%, #b5b196 96%);
   box-shadow: 0 0 0 1.5px #a8a48b, 0 3px 4px rgb(60 60 20 / .28) inset;
 }
+.switch.snow { right: 118px; }
 .switch span { position: absolute; left: 0; right: 0; top: calc(100% + 6px); font-size: 15px; color: var(--on-wall); }
 
 /* ---------- Бирка с пожеланием ---------- */
@@ -204,11 +206,33 @@ textarea:focus { background-image: repeating-linear-gradient(transparent 0 30px,
 @keyframes box-in { from { transform: translate(60px, -50%); opacity: 0; } }
 .box-head { display: flex; align-items: center; justify-content: space-between; margin: 0 -8px 8px 0; }
 .box h2 { font-size: 25px; line-height: 1.15; }
+/* Ярусы лежат в ряд: листаются пальцем или стрелкой сбоку. */
+.rack { position: relative; }
 .cells {
-  display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; padding: 7px;
+  display: flex; overflow-x: auto; overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory; scrollbar-width: none;
   background: linear-gradient(170deg, var(--card-edge), var(--card-light));
   box-shadow: 0 1px 0 #f0dcb8 inset, 0 0 0 1px rgb(70 45 15 / .4);
 }
+.cells::-webkit-scrollbar { display: none; }
+.tray {
+  flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always;
+  display: grid; grid-template-columns: repeat(5, 1fr); align-content: start; gap: 6px; padding: 7px;
+}
+.flip {
+  position: absolute; z-index: 1; top: 50%; right: -22px; width: 44px; height: 60px; margin-top: -30px;
+}
+.flip::before {
+  content: ''; position: absolute; inset: 14px 6px; border-radius: 50%; background: var(--paper);
+  box-shadow: 0 3px 8px rgb(40 25 4 / .5), 0 0 0 1px rgb(70 45 15 / .25);
+}
+.flip::after {
+  content: ''; position: absolute; left: 15px; top: 25px; width: 9px; height: 9px;
+  border: solid var(--ink); border-width: 2.5px 2.5px 0 0; transform: rotate(45deg);
+}
+.flip.back { right: auto; left: -22px; }
+.flip.back::after { left: 18px; transform: rotate(225deg); }
+.flip:hover::before { background: #fff; }
 .cells label { position: relative; display: block; aspect-ratio: 1; cursor: pointer; }
 .cells input, #tints input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .cells span {
@@ -353,6 +377,7 @@ body[data-light='on'] .lead { --accent: var(--accent-light); }
   body:not([data-mode='idle']) :is(.intro, .actions) { opacity: 0; visibility: hidden; }
   .switch { right: 18px; top: calc(16px + env(safe-area-inset-top)); width: 48px; height: 68px; }
   .switch i { inset: 12px 11px; }
+  .switch.snow { right: 18px; top: calc(122px + env(safe-area-inset-top)); }
 
   .box {
     inset: auto 0 0; width: auto; max-height: 100dvh; transform: none; border-radius: 0;
@@ -360,7 +385,9 @@ body[data-light='on'] .lead { --accent: var(--accent-light); }
   }
   @keyframes sheet-in { from { transform: translateY(40%); opacity: 0; } }
   .list { inset: 0; width: auto; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); animation-name: sheet-in; }
-  .cells { padding: 6px; }
+  .tray { padding: 6px; }
+  .flip { right: -16px; }
+  .flip.back { left: -16px; }
   .box-foot { bottom: 0; margin: 0 -16px; padding: 12px 16px calc(14px + env(safe-area-inset-bottom)); }
   .box-foot .hint, #hang { display: none; }
   #to-tree { display: block; }
@@ -419,6 +446,7 @@ body[data-light='on'] .lead { --accent: var(--accent-light); }
 </div>
 
 <button class="switch" id="light" aria-pressed="false" aria-label="Свет в комнате" title="Свет в комнате"><i></i><span>Свет</span></button>
+<button class="switch snow" id="snow" aria-pressed="false" aria-label="Снегопад" title="Снегопад"><i></i><span>Снег</span></button>
 
 <aside class="box" id="box" aria-label="Новая игрушка" hidden>
   <form id="form" novalidate>
@@ -426,7 +454,11 @@ body[data-light='on'] .lead { --accent: var(--accent-light); }
       <h2>Выберите игрушку</h2>
       <button type="button" class="close" id="close-box" aria-label="Закрыть коробку"></button>
     </div>
-    <div class="cells" id="cells" role="radiogroup" aria-label="Игрушка"></div>
+    <div class="rack">
+      <div class="cells" id="cells" role="radiogroup" aria-label="Игрушка"></div>
+      <button type="button" class="flip back" id="tray-back" aria-label="Предыдущие игрушки" title="Предыдущие игрушки" hidden></button>
+      <button type="button" class="flip" id="tray-next" aria-label="Ещё игрушки" title="Ещё игрушки" hidden></button>
+    </div>
     <div class="tints">
       <span id="toy-name"></span>
       <div id="tints" role="radiogroup" aria-label="Цвет"></div>
@@ -498,6 +530,9 @@ const BASE = {
 // С чего начинать: false — вечер и гирлянда, true — свет уже включён.
 const LIGHT_ON = false;
 
+// Снегопад: false — включают выключателем «Снег», true — идёт сразу.
+const SNOW_ON = false;
+
 // Размер ёлки: 1 — от верха до низа экрана, 1.2 — крупнее, низ уходит за край,
 // 0.85 — меньше, вокруг больше воздуха.
 const TREE_SIZE = 1;
@@ -505,7 +540,8 @@ const TREE_SIZE = 1;
 // Крупный план: какую часть высоты экрана занимает игрушка, когда на неё нажали.
 const CLOSE_UP = 0.5;
 
-// Игрушки в том порядке, в котором лежат в коробке.
+// Игрушки в том порядке, в котором лежат в коробке, по 15 на ярус. Новые дописывайте
+// в конец. id не меняйте: по нему база помнит, какая игрушка уже висит на ёлке.
 // hint — подсказка в поле пожелания, color — цвет по умолчанию из списка ниже.
 const TOYS = [
   { id: 'wheat', name: 'Колос', color: 'amber', hint: 'Пусть всё посеянное взойдёт' },
@@ -523,6 +559,22 @@ const TOYS = [
   { id: 'fish', name: 'Рыбка', color: 'amber', hint: 'Пусть сбудутся все три желания' },
   { id: 'heart', name: 'Сердце', color: 'rose', hint: 'Пусть рядом будут те, кого любите' },
   { id: 'bird', name: 'Снегирь', color: 'ruby', hint: 'Пусть хорошие новости прилетают чаще' },
+  // Второй ярус
+  { id: 'snowman', name: 'Снеговик', color: 'ruby', hint: 'Пусть зимой будет весело, а весной не грустно' },
+  { id: 'sheep', name: 'Овечка', color: 'silver', hint: 'Пусть год Овцы будет мягким' },
+  { id: 'cow', name: 'Корова', color: 'amber', hint: 'Пусть всего будет вдоволь, и молока, и времени' },
+  { id: 'train', name: 'Паровоз', color: 'green', hint: 'Пусть всё приходит вовремя' },
+  { id: 'samovar', name: 'Самовар', color: 'amber', hint: 'Пусть за вашим столом всегда будут гости' },
+  { id: 'gift', name: 'Подарок', color: 'green', hint: 'Пусть сюрпризы будут только приятными' },
+  { id: 'bell', name: 'Колокол', color: 'cobalt', hint: 'Пусть звонят только с хорошими новостями' },
+  { id: 'mitten', name: 'Варежка', color: 'ruby', hint: 'Пусть рядом будет тот, кто согреет' },
+  { id: 'boot', name: 'Валенок', color: 'silver', hint: 'Пусть ногам будет тепло, а на душе легко' },
+  { id: 'balloon', name: 'Аэростат', color: 'ruby', hint: 'Пусть будет легко и далеко видно' },
+  { id: 'flake', name: 'Снежинка', color: 'silver', hint: 'Пусть ни один день не будет похож на другой' },
+  { id: 'cane', name: 'Леденец', color: 'ruby', hint: 'Пусть год будет сладким' },
+  { id: 'candy', name: 'Конфета', color: 'rose', hint: 'Пусть после трудного дня ждёт что-то вкусное' },
+  { id: 'carrot', name: 'Морковка', color: 'amber', hint: 'Пусть старания не пропадут даром' },
+  { id: 'sunflower', name: 'Подсолнух', color: 'amber', hint: 'Пусть всегда будет к кому тянуться' },
 ];
 
 // Цвета стекла.
@@ -802,7 +854,8 @@ attribute vec2 aShade; // сколько света доходит до ветк
 attribute vec3 aGlow;
 uniform vec3 uDeep, uFresh, uFrost, uSky, uGround, uKey, uKeyDir, uRim, uBulb;
 uniform vec3 uTwinkle;
-uniform float uFrostPower;
+uniform float uFrostPower, uSnow;
+uniform vec3 uSnowColor;
 varying vec3 vLit;
 void main() {
   vec4 local = instanceMatrix * vec4(position, 1.0);
@@ -817,11 +870,15 @@ void main() {
   // Иней ложится сверху и на кончики иголок.
   float snow = smoothstep(0.1, 0.8, n.y) * smoothstep(0.25, 0.8, aShade.x) * mix(0.25, 1.0, aTip) * mix(0.55, 1.0, aShade.y);
   base = mix(base, uFrost, snow * uFrostPower);
-  vec3 amb = mix(uGround, uSky, 0.5 + 0.5 * n.y) * ao;
+  // Снегопад: сначала белеют верхушки лап, потом снег закрывает их почти целиком.
+  float open = n.y * 0.62 + aShade.x * 0.5 + aTip * 0.12 + aShade.y * 0.16;
+  float cover = smoothstep(mix(1.3, 0.62, uSnow), mix(1.42, 0.95, uSnow), open) * smoothstep(0.0, 0.08, uSnow);
+  base = mix(base, uSnowColor, cover * 0.94);
+  vec3 amb = mix(uGround, uSky, 0.5 + 0.5 * n.y) * ao * mix(vec3(1.0), vec3(1.25, 1.45, 1.6), cover); // снег холоднее хвои
   float key = pow(clamp(dot(n, uKeyDir) * 0.62 + 0.38, 0.0, 1.0), 1.6) * mix(0.18, 1.0, ao);
   vec3 toEye = normalize(cameraPosition - world.xyz);
   float rim = pow(1.0 - clamp(dot(n, toEye), 0.0, 1.0), 3.0) * ao;
-  vec3 warm = uBulb * dot(aGlow, uTwinkle) * mix(0.55, 1.0, aTip);
+  vec3 warm = uBulb * dot(aGlow, uTwinkle) * mix(0.55, 1.0, aTip) * mix(1.0, 0.42, cover);
   vLit = base * (amb + uKey * key + warm) + uRim * rim * 0.12;
   gl_Position = projectionMatrix * viewMatrix * world;
 }`;
@@ -875,6 +932,8 @@ function buildTree() {
     uFresh: { value: new THREE.Color() },
     uFrost: { value: tone('--frost') },
     uFrostPower: { value: amount('--frost-power') },
+    uSnow: { value: 0 }, // сколько снега уже легло
+    uSnowColor: { value: tone('--snow') },
     uSky: { value: new THREE.Color() },
     uGround: { value: new THREE.Color() },
     uKey: { value: new THREE.Color() },
@@ -1156,6 +1215,80 @@ function blown(w, h, shape) {
   }
   return g;
 }
+
+// Жгут вдоль плоской кривой at(s): леденец, фантик, купол аэростата. Продольные дольки
+// можно взять не все (pick): так полосы двух цветов сходятся ровно, без рваной границы.
+function strand(at, radius, { around = 24, rings = 32, turns = 0, pick = null, mold = (...p) => p } = {}) {
+  const pos = [];
+  const idx = [];
+  for (let j = 0; j <= rings; j++) {
+    const s = j / rings;
+    const c = at(s);
+    const [a, b] = [at(Math.max(0, s - 0.01)), at(Math.min(1, s + 0.01))];
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    const [nx, ny] = [-(b[1] - a[1]) / len, (b[0] - a[0]) / len];
+    for (let i = 0; i <= around; i++) {
+      const f = (i / around + turns * s) * TAU;
+      const r = radius(s, f);
+      pos.push(...mold(c[0] + nx * Math.cos(f) * r, c[1] + ny * Math.cos(f) * r, Math.sin(f) * r));
+      if (i < around && j < rings) {
+        const k = j * (around + 1) + i;
+        idx.push(k, k + around + 1, k + 1, k + 1, k + around + 1, k + around + 2);
+      }
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  const n = g.attributes.normal;
+  for (let j = 0; j <= rings; j++) { // шов: у крайних вершин одинаковые нормали
+    const k = j * (around + 1);
+    const m = new THREE.Vector3().fromBufferAttribute(n, k).add(new THREE.Vector3().fromBufferAttribute(n, k + around)).normalize();
+    n.setXYZ(k, m.x, m.y, m.z);
+    n.setXYZ(k + around, m.x, m.y, m.z);
+  }
+  if (pick) g.setIndex(idx.filter((_, k) => pick(Math.floor(k / 6) % around)));
+  return g;
+}
+
+// Шишечки по сфере: шерсть, опушка, семечки. 1 — вершина шишечки, 0 — ложбинка.
+function bumps(n, size) {
+  const dots = Array.from({ length: n }, (_, i) => {
+    const y = 1 - (2 * i + 1) / n;
+    const r = Math.sqrt(1 - y * y);
+    return [Math.sin(i * 2.39996) * r, y, Math.cos(i * 2.39996) * r];
+  });
+  return (x, y, z) => {
+    let near = -1;
+    for (const d of dots) near = Math.max(near, d[0] * x + d[1] * y + d[2] * z);
+    const k = Math.acos(Math.min(1, near)) / size;
+    return Math.sqrt(Math.max(0, 1 - k * k));
+  };
+}
+
+const egg = (x, y, z, around = 20, up = 14) => new THREE.SphereGeometry(1, around, up).scale(x, y, z);
+const LEAF = { color: [0.1, 0.44, 0.14], metal: 0.35, rough: 0.3 };
+const COAL = { color: [0.04, 0.04, 0.05], rough: 0.2 };
+const LAMP = { color: [1, 0.76, 0.38], rough: 0.4, emit: 1 };
+const SILK = { color: GOLD, metal: 0.85, rough: 0.3 };
+
+// Бант: две петли, узел и хвостики.
+function bow(x, y, z, k, look) {
+  const put = (g) => finish(g.scale(k, k, k).translate(x, y, z), look);
+  const parts = [put(new THREE.SphereGeometry(0.05, 14, 10).scale(1, 0.9, 1.1))];
+  for (const s of [-1, 1]) {
+    parts.push(put(new THREE.TorusGeometry(0.1, 0.03, 8, 22).scale(1, 0.62, 1.7).rotateZ(s * 0.5).translate(s * 0.13, 0.045, 0)));
+    parts.push(put(new THREE.BoxGeometry(0.06, 0.2, 0.016).translate(0, -0.11, 0).rotateZ(s * 0.55)));
+  }
+  return parts;
+}
+
+// Глаза по обе стороны головы: белок и зрачок.
+const eyes = (x, y, z, k = 1) => [-1, 1].flatMap((s) => [
+  finish(new THREE.SphereGeometry(0.03 * k, 12, 10).translate(x, y, s * z), { color: WHITE, rough: 0.2 }),
+  finish(new THREE.SphereGeometry(0.019 * k, 10, 8).translate(x - 0.012 * k, y, s * (z + 0.017 * k)), { color: [0, 0, 0], rough: 0.1 }),
+]);
 
 const MODELS = {
   wheat: (q) => {
@@ -1555,6 +1688,364 @@ const MODELS = {
     }
     return parts;
   },
+
+  snowman: (q) => {
+    const snow = { color: [0.95, 0.96, 0.98], metal: 0.1, rough: 0.42 };
+    const knit = { tint: 1, metal: 0.3, rough: 0.42 };
+    const belly = (x, y) => 0.35 * Math.sqrt(Math.max(0, 1 - (x / 0.36) ** 2 - ((y + 0.99) / 0.35) ** 2)); // где поверхность живота
+    const tail = new THREE.BoxGeometry(0.115, 0.33, 0.045, 4, 12, 1).translate(0, -0.165, 0).rotateZ(-0.16).translate(-0.075, -0.73, 0); // конец шарфа
+    const p = tail.attributes.position;
+    for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) + Math.max(0.215, belly(p.getX(i), p.getY(i)) + 0.012));
+    tail.computeVertexNormals();
+    const parts = [
+      ...hook(-0.2, 0.055),
+      finish(new THREE.CylinderGeometry(0.135, 0.18, 0.2, q(30)).translate(0, -0.3, 0), { ...GLASS, rough: 0.18 }), // ведёрко на голове
+      finish(new THREE.TorusGeometry(0.182, 0.02, 8, q(30)).rotateX(Math.PI / 2).translate(0, -0.395, 0), SILK),
+      finish(blown(q(34), q(24), (x, y, z) => [x * 0.24, y * 0.225 - 0.555, z * 0.24]), snow),
+      finish(blown(q(40), q(28), (x, y, z) => [x * 0.36, y * 0.35 - 0.99, z * 0.35]), snow),
+      finish(new THREE.TorusGeometry(0.19, 0.055, 10, q(32)).rotateX(Math.PI / 2).translate(0, -0.735, 0), knit), // шарф
+      finish(tail, knit),
+      finish(new THREE.ConeGeometry(0.04, 0.24, 14).rotateX(Math.PI / 2).translate(0, -0.56, 0.33), { color: [1, 0.42, 0.06], rough: 0.4 }),
+    ];
+    for (const s of [-1, 1]) {
+      parts.push(finish(new THREE.SphereGeometry(0.029, 12, 10).translate(s * 0.085, -0.49, 0.212), COAL));
+      const arm = (len, r, turn, x, y) => finish(new THREE.CylinderGeometry(r * 0.6, r, len, 6).translate(0, len / 2, 0).rotateZ(s * -turn).translate(s * x, y, 0.04), { color: [0.32, 0.18, 0.08], rough: 0.8 });
+      parts.push(arm(0.34, 0.02, 0.95, 0.27, -0.92), arm(0.12, 0.013, 0.35, 0.45, -0.795), arm(0.11, 0.013, 1.6, 0.45, -0.795));
+    }
+    for (let i = -2; i <= 2; i++) parts.push(finish(new THREE.SphereGeometry(0.015, 8, 6).translate(i * 0.045, -0.655 + i * i * 0.011, 0.212 - i * i * 0.007), COAL)); // улыбка
+    for (const y of [-0.89, -1.01, -1.13]) parts.push(finish(new THREE.SphereGeometry(0.029, 10, 8).translate(0.03, y, belly(0.03, y)), COAL));
+    return parts;
+  },
+
+  flake: () => {
+    const ice = { ...GLASS, metal: 0.75, rough: 0.14 };
+    const parts = [...hook(-0.17, 0.045)];
+    const rod = (len, r) => new THREE.CylinderGeometry(r * 0.6, r, len, 6).translate(0, len / 2, 0);
+    for (let i = 0; i < 6; i++) {
+      const arm = (g) => parts.push(finish(g.rotateZ((i / 6) * TAU).translate(0, -0.71, 0), ice));
+      arm(rod(0.46, 0.042));
+      arm(new THREE.OctahedronGeometry(0.052).scale(0.9, 1.35, 0.9).translate(0, 0.48, 0));
+      arm(new THREE.OctahedronGeometry(0.075).scale(0.8, 1.5, 0.6).rotateZ(Math.PI / 6).translate(-0.09, 0.155, 0)); // лепестки у середины
+      for (const s of [-1, 1]) {
+        for (const [y, len] of [[0.21, 0.17], [0.33, 0.13]]) {
+          arm(rod(len, 0.03).rotateZ(s * 0.95).translate(0, y, 0));
+          arm(new THREE.OctahedronGeometry(0.031).translate(-s * Math.sin(0.95) * len, y + Math.cos(0.95) * len, 0));
+        }
+      }
+    }
+    parts.push(finish(new THREE.CylinderGeometry(0.075, 0.075, 0.1, 6).rotateX(Math.PI / 2).translate(0, -0.71, 0), { color: WHITE, metal: 0.4, rough: 0.2 }));
+    return parts;
+  },
+
+  bell: (q) => {
+    const gold = { color: GOLD, metal: 1, rough: 0.24 };
+    const band = (r, y, w = 0.018) => finish(new THREE.TorusGeometry(r, w, 8, q(44)).rotateX(Math.PI / 2).translate(0, y, 0), gold);
+    const parts = [
+      ...hook(-0.25, 0.07),
+      finish(turned([[0, -0.262], [0.09, -0.272], [0.17, -0.35], [0.215, -0.5], [0.24, -0.7], [0.3, -0.87], [0.4, -1.0], [0.445, -1.06]], q(40), q(48)), GLASS),
+      band(0.222, -0.55), band(0.262, -0.77), band(0.447, -1.065, 0.028),
+      finish(new THREE.CylinderGeometry(0.014, 0.014, 0.3, 8).translate(0, -1.0, 0), gold),
+      finish(new THREE.SphereGeometry(0.095, 18, 14).translate(0, -1.17, 0), gold),
+    ];
+    for (const s of [-1, 1]) { // остролист
+      const leaf = new THREE.SphereGeometry(1, 16, 10).scale(0.15, 0.062, 0.02).translate(0.13, 0, 0).rotateZ(-0.35);
+      parts.push(finish((s < 0 ? leaf.rotateY(Math.PI) : leaf).translate(0, -0.33, 0.185), LEAF));
+      parts.push(finish(new THREE.SphereGeometry(0.036, 12, 10).translate(s * 0.036, -0.345, 0.215), { color: [0.82, 0.04, 0.07], metal: 0.3, rough: 0.18 }));
+    }
+    parts.push(finish(new THREE.SphereGeometry(0.036, 12, 10).translate(0, -0.29, 0.21), { color: [0.82, 0.04, 0.07], metal: 0.3, rough: 0.18 }));
+    return parts;
+  },
+
+  gift: () => {
+    const block = (w, h, look, y) => {
+      const e = 0.022;
+      const s = new THREE.Shape([v2(-w / 2 + e, -h / 2 + e), v2(w / 2 - e, -h / 2 + e), v2(w / 2 - e, h / 2 - e), v2(-w / 2 + e, h / 2 - e)]);
+      const g = new THREE.ExtrudeGeometry(s, { depth: w - 2 * e, bevelEnabled: true, bevelSize: e, bevelThickness: e, bevelSegments: 3 });
+      return finish(g.translate(0, y, -w / 2 + e), look);
+    };
+    const paper = { ...GLASS, metal: 0.6, rough: 0.2 };
+    const parts = [...hook(-0.32, 0.05), block(0.64, 0.5, paper, -0.91), block(0.7, 0.15, paper, -0.61)];
+    for (const [w, d] of [[0.13, 0.65], [0.65, 0.13]]) parts.push(finish(new THREE.BoxGeometry(w, 0.505, d).translate(0, -0.91, 0), SILK)); // лента
+    for (const [w, d] of [[0.13, 0.712], [0.712, 0.13]]) parts.push(finish(new THREE.BoxGeometry(w, 0.158, d).translate(0, -0.61, 0), SILK));
+    return [...parts, ...bow(0, -0.47, 0, 1.25, SILK)];
+  },
+
+  mitten: (q) => {
+    const wool = { tint: 1, metal: 0.15, rough: 0.55 };
+    const fluff = bumps(46, 0.36);
+    const palm = (x, y) => 0.155 * Math.sqrt(Math.max(0, 1 - (x / 0.275) ** 2 - ((y + 0.83) / 0.42) ** 2));
+    const parts = [
+      ...hook(-0.28, 0.05),
+      finish(blown(q(40), q(32), (x, y, z) => [x * 0.275, y * 0.42 - 0.83, z * 0.155]), wool),
+      finish(new THREE.SphereGeometry(1, q(26), q(20)).scale(0.1, 0.23, 0.115).rotateZ(-0.62).translate(-0.285, -0.83, 0), wool), // большой палец
+      finish(blown(q(44), q(24), (x, y, z) => {
+        const k = 0.86 + 0.2 * fluff(x, y, z);
+        return [x * 0.275 * k, y * 0.13 * k - 0.44, z * 0.2 * k];
+      }), { color: WHITE, rough: 0.85 }), // опушка
+    ];
+    for (const s of [1, -1]) { // снежинка с кисти: берём рисунок шара
+      const g = new THREE.PlaneGeometry(0.36, 0.36, 10, 10).translate(0.005, -0.84, 0);
+      const p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) p.setZ(i, palm(p.getX(i), p.getY(i)) + 0.004);
+      g.computeVertexNormals();
+      parts.push(finish(s < 0 ? g.rotateY(Math.PI) : g, { ...wool, uv: (x, y, z, a, b, c, t) => [0.125 + (t[0] - 0.5) * 0.19, 0.75 + (t[1] - 0.5) * 0.19] }));
+    }
+    return parts;
+  },
+
+  boot: (q) => {
+    const felt = { tint: 1, metal: 0.1, rough: 0.7 };
+    const fluff = bumps(44, 0.38);
+    const path = (s) => { // голенище вниз, потом плавно в носок
+      if (s < 0.5) return [0.03, lerp(-0.42, -0.94, s / 0.5)];
+      const k = (s - 0.5) / 0.5;
+      const a = Math.min(1, k / 0.45) * (Math.PI / 2);
+      return [0.03 - 0.16 * (1 - Math.cos(a)) - Math.max(0, k - 0.45) * 0.62, -0.94 - 0.16 * Math.sin(a) - Math.max(0, k - 0.45) * 0.03];
+    };
+    const thick = (s) => lerp(0.19, 0.165, smooth(0.1, 0.5, s)) * Math.sqrt(Math.max(0, 1 - Math.max(0, (s - 0.8) / 0.2) ** 2));
+    return [
+      ...hook(-0.34, 0.05),
+      finish(strand(path, thick, { around: q(32), rings: q(48), mold: (x, y, z) => [x, Math.max(y, -1.235), z] }), felt),
+      finish(blown(q(40), q(24), (x, y, z) => [x * 0.345 - 0.18, Math.max(-0.085, Math.min(0.045, y * 0.16)) - 1.17, z * 0.2]), { color: [0.05, 0.05, 0.06], metal: 0.2, rough: 0.12 }), // галоша
+      finish(new THREE.CylinderGeometry(0.17, 0.17, 0.02, q(28)).translate(0.03, -0.385, 0), { color: [0.12, 0.08, 0.07], rough: 0.9 }),
+      finish(blown(q(44), q(20), (x, y, z) => {
+        const k = 0.87 + 0.18 * fluff(x, y, z);
+        const flat = Math.hypot(x, z) < 0.62 ? 0.4 : 1; // сверху впадина под ногу
+        return [x * 0.245 * k + 0.03, y * 0.11 * k * flat - 0.44, z * 0.245 * k];
+      }), { color: WHITE, rough: 0.85 }), // опушка
+      ...[-1, 1].flatMap((s) => [0, 1, 2, 3, 4].map((i) => { // вышитый цветок
+        const a = (i / 5) * TAU;
+        return finish(new THREE.SphereGeometry(1, 10, 8).scale(0.034, 0.05, 0.016).translate(0, 0.055, 0).rotateZ(a).translate(0.03, -0.68, s * 0.176), { color: WHITE, rough: 0.5 });
+      })),
+      ...[-1, 1].map((s) => finish(new THREE.SphereGeometry(0.03, 10, 8).scale(1, 1, 0.7).translate(0.03, -0.68, s * 0.182), SILK)),
+    ];
+  },
+
+  cane: (q) => {
+    const R = 0.2;
+    const legs = [0.8, Math.PI * R, 0.15]; // прямая часть, дуга, кончик
+    const total = legs[0] + legs[1] + legs[2];
+    const path = (s) => {
+      const d = s * total;
+      if (d < legs[0]) return [R, -1.29 + d];
+      const a = (d - legs[0]) / R;
+      if (a < Math.PI) return [Math.cos(a) * R, -0.49 + Math.sin(a) * R];
+      return [-R, -0.49 - (d - legs[0] - legs[1])];
+    };
+    const round = (s) => 0.075 * Math.sqrt(1 - Math.max(0, 1 - Math.min(s, 1 - s) / 0.04) ** 2) + 0.0005;
+    const around = 24;
+    const stripe = (own, look) => finish(strand(path, round, { around, rings: q(84), turns: 4.5, pick: (i) => (i % 12 < 6) === own }), look);
+    return [...hook(-0.2, 0.05), stripe(true, { ...GLASS, metal: 0.5, rough: 0.14 }), stripe(false, { color: [0.96, 0.95, 0.92], metal: 0.1, rough: 0.16 }), ...bow(R, -0.78, 0.075, 0.95, LEAF)];
+  },
+
+  candy: (q) => {
+    const fold = (s, a) => {
+      const x = Math.abs(s - 0.5) * 1.06; // от середины к краю фантика
+      const body = 0.235 * (1 - 0.35 * (x / 0.28) ** 4);
+      const fan = lerp(0.05, 0.25, clamp((x - 0.3) / 0.23, 0, 1) ** 0.85) * (1 + 0.2 * Math.cos(a * 8) * smooth(0.3, 0.42, x));
+      return lerp(Math.max(0, body), fan, smooth(0.235, 0.305, x));
+    };
+    const path = (s) => [(s - 0.5) * 1.06, 0];
+    const stripe = (own, look) => finish(strand(path, fold, { around: 48, rings: q(60), turns: 0.3, pick: (i) => (i % 12 < 6) === own }).rotateZ(0.3).translate(0, -0.66, 0), look);
+    return [...hook(-0.41, 0.055), stripe(true, { ...GLASS, metal: 0.7, rough: 0.18 }), stripe(false, { color: [0.96, 0.94, 0.88], metal: 0.25, rough: 0.2 })];
+  },
+
+  sheep: (q) => {
+    const wool = { ...GLASS, metal: 0.4, rough: 0.36 };
+    const dark = { color: [0.15, 0.12, 0.13], metal: 0.25, rough: 0.34 };
+    const curls = bumps(54, 0.35);
+    const fluff = (w, h, rx, ry, rz, x0, y0) => finish(blown(w, h, (x, y, z) => {
+      const k = 0.88 + 0.17 * curls(x, y, z);
+      return [x * rx * k + x0, y * ry * k + y0, z * rz * k];
+    }), wool);
+    const parts = [
+      ...hook(-0.41, 0.06),
+      fluff(q(64), q(46), 0.38, 0.32, 0.31, 0.07, -0.75),
+      fluff(q(34), q(24), 0.1, 0.1, 0.1, 0.45, -0.7), // хвост
+      finish(egg(0.17, 0.125, 0.12, q(26), q(18)).rotateZ(0.42).translate(-0.36, -0.68, 0), dark), // морда
+      fluff(q(36), q(26), 0.135, 0.105, 0.14, -0.29, -0.545), // чёлка
+      finish(new THREE.SphereGeometry(0.055, 16, 12).translate(-0.25, -0.945, 0), SILK), // бубенчик
+    ];
+    for (const s of [-1, 1]) {
+      parts.push(finish(egg(0.036, 0.1, 0.05, 14, 10).rotateX(s * 1.15).translate(-0.27, -0.63, s * 0.185), dark)); // уши
+      parts.push(finish(new THREE.SphereGeometry(0.011, 8, 6).translate(-0.505, -0.735, s * 0.03), COAL));
+      const horn = (t) => [Math.cos(t * 5.2) * (0.085 - t * 0.05), Math.sin(t * 5.2) * (0.085 - t * 0.05)];
+      parts.push(finish(strand(horn, (t) => 0.028 * (1 - t * 0.72), { around: 10, rings: 26 }).rotateX(s * 0.2).translate(-0.27, -0.555, s * 0.15), SILK)); // рожки
+      for (const x of [-0.12, 0.25]) {
+        parts.push(finish(new THREE.CylinderGeometry(0.046, 0.04, 0.24, q(14)).translate(x, -1.09, s * 0.14), dark));
+        parts.push(finish(new THREE.CylinderGeometry(0.047, 0.05, 0.05, q(14)).translate(x, -1.21, s * 0.14), SILK));
+      }
+    }
+    return [...parts, ...eyes(-0.43, -0.65, 0.092)];
+  },
+
+  cow: (q) => {
+    const milk = { color: [0.96, 0.95, 0.91], metal: 0.12, rough: 0.24 };
+    const spot = { ...GLASS, metal: 0.45, rough: 0.24 };
+    const pink = { color: [0.98, 0.62, 0.62], metal: 0.1, rough: 0.35 };
+    const hoof = { color: [0.16, 0.1, 0.09], rough: 0.3 };
+    const [X, Y] = [0.08, -0.77];
+    // Пятно — выглядывающий из бока шарик: край у него ровный, и оно лежит по форме.
+    const patch = (x, y, s, r = 0.17, out = 0.014) => {
+      const z = 0.25 * Math.sqrt(1 - (x / 0.4) ** 2 - (y / 0.26) ** 2);
+      const n = new THREE.Vector3(x / 0.16, y / 0.0676, z / 0.0625).normalize().multiplyScalar(r - out);
+      return finish(new THREE.SphereGeometry(r, q(30), q(22)).translate(X + x - n.x, Y + y - n.y, s * (z - n.z)), spot);
+    };
+    const parts = [
+      ...hook(-0.49, 0.06),
+      finish(egg(0.4, 0.26, 0.25, q(44), q(30)).translate(X, Y, 0), milk),
+      patch(0.2, 0.09, 1), patch(-0.13, 0.12, 1, 0.15, 0.011), patch(0.06, -0.12, 1, 0.13, 0.009),
+      patch(0.12, 0.13, -1), patch(-0.17, 0.02, -1, 0.15, 0.012), patch(0.26, -0.06, -1, 0.12, 0.009),
+      finish(egg(0.175, 0.155, 0.14, q(30), q(22)).translate(-0.38, -0.6, 0), milk),
+      finish(egg(0.11, 0.1, 0.125, q(24), q(18)).translate(-0.52, -0.67, 0), pink), // нос
+      finish(egg(0.09, 0.05, 0.075, 14, 10).translate(-0.4, -0.455, 0), spot), // чёлка
+      finish(egg(0.11, 0.09, 0.12, 18, 12).translate(0.24, -0.98, 0), pink), // вымя
+      finish(new THREE.CylinderGeometry(0.035, 0.065, 0.1, q(16)).translate(-0.3, -0.915, 0), SILK), // колокольчик
+      finish(strand((t) => [0.46 + 0.06 * Math.sin(t * 2.4), -0.66 - t * 0.36], () => 0.018, { around: 8, rings: 14 }), milk),
+      finish(egg(0.045, 0.08, 0.045, 12, 10).translate(0.505, -1.06, 0), spot), // кисточка хвоста
+    ];
+    for (const s of [-1, 1]) {
+      parts.push(finish(egg(0.045, 0.12, 0.028, 16, 10).rotateX(s * 1.25).translate(-0.33, -0.56, s * 0.2), spot)); // уши
+      parts.push(finish(strand((t) => [-0.02 * t, t * 0.13], (t) => 0.028 * (1 - t * 0.8), { around: 10, rings: 8 }).rotateX(s * 0.55).translate(-0.36, -0.475, s * 0.075), SILK)); // рога
+      parts.push(finish(egg(0.014, 0.02, 0.014, 8, 6).translate(-0.622, -0.655, s * 0.045), { color: [0.5, 0.2, 0.22], rough: 0.4 })); // ноздри
+      for (const x of [-0.14, 0.3]) {
+        parts.push(finish(new THREE.CylinderGeometry(0.065, 0.052, 0.24, q(16)).translate(x, -1.09, s * 0.13), milk));
+        parts.push(finish(new THREE.CylinderGeometry(0.054, 0.06, 0.06, q(16)).translate(x, -1.225, s * 0.13), hoof));
+      }
+    }
+    return [...parts, ...eyes(-0.475, -0.555, 0.098)];
+  },
+
+  carrot: (q) => {
+    const parts = [
+      ...hook(-0.44, 0.05),
+      finish(blown(q(34), q(52), (x, y, z) => {
+        const t = (1 - y) / 2; // 0 — верх, 1 — кончик
+        const ring = 1 - 0.05 * Math.max(0, Math.sin(t * 46 + 0.7 * Math.sin(Math.atan2(x, z) + t * 9))) ** 4;
+        const r = (0.225 * Math.pow(1 - t, 0.6) * Math.sqrt(1 - Math.max(0, 1 - t / 0.13) ** 2) + 0.008) * ring;
+        const k = Math.hypot(x, z) || 1;
+        return [(x / k) * r + 0.05 * t * t, -0.47 - t * 0.94, (z / k) * r];
+      }), { ...GLASS, metal: 0.55, rough: 0.24 }),
+    ];
+    for (let i = 0; i < 9; i++) { // ботва
+      const a = i * 2.39996;
+      const lean = 0.22 + 0.5 * (i / 9);
+      const len = 0.2 - 0.05 * (i / 9);
+      parts.push(finish(egg(0.036, len, 0.016, 10, 12).translate(0, len * 0.95, 0).rotateX(lean).rotateY(a).translate(0, -0.52, 0), LEAF));
+    }
+    return parts;
+  },
+
+  sunflower: (q) => {
+    const seeds = bumps(150, 0.2);
+    const petal = { ...GLASS, metal: 0.5, rough: 0.26 };
+    const parts = [
+      ...hook(-0.17, 0.045),
+      finish(blown(q(60), q(44), (x, y, z) => {
+        const k = 0.95 + 0.09 * seeds(x, y, z);
+        return [x * 0.235 * k, y * 0.235 * k - 0.66, z * 0.1 * k];
+      }), { color: [0.2, 0.1, 0.045], metal: 0.25, rough: 0.42 }),
+      finish(new THREE.TorusGeometry(0.225, 0.026, 8, q(40)).translate(0, -0.66, 0), { color: [0.42, 0.2, 0.05], metal: 0.2, rough: 0.6 }),
+      finish(new THREE.CylinderGeometry(0.03, 0.035, 0.34, 10).translate(0, -1.24, -0.01), LEAF), // стебель
+    ];
+    for (let ring = 0; ring < 2; ring++) {
+      for (let i = 0; i < 15; i++) {
+        const g = egg(0.066, 0.165, 0.018, 10, 12).translate(0, 0.155, 0).rotateX(ring ? -0.1 : 0.16).translate(0, 0.17, ring ? -0.03 : 0.012);
+        parts.push(finish(g.rotateZ(((i + ring * 0.5) / 15) * TAU).translate(0, -0.66, 0), petal));
+      }
+    }
+    for (const s of [-1, 1]) parts.push(finish(egg(0.15, 0.06, 0.018, 16, 10).translate(0.14, 0, 0).rotateZ(0.5).rotateY(s < 0 ? Math.PI : 0).translate(0, -1.3, 0), LEAF));
+    return parts;
+  },
+
+  samovar: (q) => {
+    const gold = { color: GOLD, metal: 1, rough: 0.22 };
+    const china = { color: [0.97, 0.96, 0.93], metal: 0.1, rough: 0.12 };
+    const wood = { color: [0.24, 0.11, 0.05], rough: 0.35 };
+    const ring = (r, y, w = 0.016) => finish(new THREE.TorusGeometry(r, w, 8, q(40)).rotateX(Math.PI / 2).translate(0, y, 0), gold);
+    const parts = [
+      ...hook(-0.21, 0.04),
+      // заварочный чайник
+      finish(turned([[0, -0.215], [0.028, -0.222], [0.03, -0.25], [0.075, -0.268], [0.125, -0.33], [0.122, -0.39], [0.08, -0.43], [0, -0.435]], q(28), q(32)), china),
+      finish(strand((t) => [-0.1 - t * 0.12, -0.38 + t * 0.09 + t * t * 0.03], (t) => 0.028 - t * 0.012, { around: 10, rings: 12 }), china),
+      finish(new THREE.TorusGeometry(0.052, 0.013, 8, 18).translate(0.155, -0.345, 0), china),
+      ring(0.105, -0.45, 0.02), ring(0.175, -0.505), ring(0.312, -0.7, 0.02), ring(0.12, -1.075),
+      finish(turned([[0.09, -0.45], [0.12, -0.49], [0.19, -0.515], [0.28, -0.6], [0.31, -0.72], [0.29, -0.86], [0.2, -0.99], [0.115, -1.07]], q(40), q(44)), { ...GLASS, metal: 0.85, rough: 0.15 }),
+      finish(turned([[0.1, -1.07], [0.13, -1.12], [0.21, -1.155], [0.25, -1.2], [0.25, -1.24]], q(24), q(36)), gold),
+      finish(new THREE.BoxGeometry(0.46, 0.05, 0.46).translate(0, -1.255, 0), gold),
+      // кран
+      finish(new THREE.CylinderGeometry(0.026, 0.034, 0.17, 12).rotateX(Math.PI / 2).translate(0, -0.9, 0.33), gold),
+      finish(new THREE.CylinderGeometry(0.03, 0.022, 0.13, 12).translate(0, -0.93, 0.41), gold),
+      finish(new THREE.CylinderGeometry(0.012, 0.012, 0.1, 8).translate(0, -0.83, 0.41), gold),
+      finish(egg(0.07, 0.026, 0.02, 14, 10).translate(0, -0.785, 0.41), wood),
+    ];
+    for (const s of [-1, 1]) { // ручки
+      parts.push(finish(new THREE.TorusGeometry(0.085, 0.017, 8, 22).translate(s * 0.35, -0.65, 0), gold));
+      parts.push(finish(new THREE.CylinderGeometry(0.03, 0.03, 0.11, 12).translate(s * 0.435, -0.65, 0), wood));
+    }
+    return parts;
+  },
+
+  train: (q) => {
+    const paint = { ...GLASS, metal: 0.6, rough: 0.2 };
+    const iron = { color: [0.07, 0.08, 0.09], metal: 0.5, rough: 0.3 };
+    const red = { color: [0.8, 0.06, 0.08], metal: 0.4, rough: 0.24 };
+    const gold = { color: GOLD, metal: 1, rough: 0.25 };
+    const lying = (r, len, x, look) => finish(new THREE.CylinderGeometry(r, r, len, q(30)).rotateZ(Math.PI / 2).translate(x, -0.7, 0), look);
+    const box = (w, h, d, x, y, look, z = 0) => finish(new THREE.BoxGeometry(w, h, d).translate(x, y, z), look);
+    const roof = new THREE.CylinderGeometry(0.36, 0.36, 0.42, q(20), 1, false, -0.62, 1.24).rotateZ(Math.PI / 2).rotateX(-Math.PI / 2);
+    const parts = [
+      ...hook(-0.42, 0.06),
+      lying(0.18, 0.56, -0.14, paint), lying(0.187, 0.03, -0.02, gold), lying(0.187, 0.03, -0.27, gold),
+      lying(0.19, 0.06, -0.44, iron), lying(0.13, 0.02, -0.48, gold),
+      finish(new THREE.SphereGeometry(0.052, 14, 10).translate(-0.49, -0.7, 0), LAMP), // фонарь
+      finish(turned([[0.055, -0.55], [0.05, -0.43], [0.06, -0.37], [0.1, -0.29], [0.105, -0.265], [0.07, -0.26]], q(20), q(24)).translate(-0.34, 0, 0), iron), // труба
+      finish(new THREE.TorusGeometry(0.103, 0.014, 8, 24).rotateX(Math.PI / 2).translate(-0.34, -0.275, 0), gold),
+      finish(new THREE.SphereGeometry(0.085, 20, 12).scale(1, 0.9, 1).translate(0, -0.5, 0), gold), // сухопарник
+      box(0.32, 0.5, 0.4, 0.29, -0.68, paint), box(0.36, 0.035, 0.44, 0.29, -0.62, gold), // будка
+      box(0.18, 0.15, 0.412, 0.29, -0.52, LAMP), box(0.325, 0.12, 0.13, 0.29, -0.52, LAMP, 0.09), box(0.325, 0.12, 0.13, 0.29, -0.52, LAMP, -0.09),
+      finish(roof.translate(0.29, -0.74, 0), { color: [0.95, 0.93, 0.84], metal: 0.1, rough: 0.3 }),
+      box(1, 0.07, 0.32, 0, -0.95, red), box(0.02, 0.15, 0.022, 0.29, -0.52, paint, 0.206), box(0.02, 0.15, 0.022, 0.29, -0.52, paint, -0.206),
+    ];
+    const plow = new THREE.ExtrudeGeometry(new THREE.Shape([v2(-0.49, -0.93), v2(-0.66, -1.17), v2(-0.49, -1.17)]), { depth: 0.3, bevelEnabled: false });
+    parts.push(finish(plow.translate(0, 0, -0.15), red)); // путеочиститель
+    for (const s of [-1, 1]) {
+      for (const [x, r] of [[-0.33, 0.1], [-0.06, 0.145], [0.27, 0.145]]) {
+        const y = -1.2 + r;
+        parts.push(finish(new THREE.TorusGeometry(r * 0.88, r * 0.14, 8, q(28)).translate(x, y, s * 0.18), iron));
+        parts.push(finish(new THREE.CylinderGeometry(r * 0.86, r * 0.86, 0.035, q(24)).rotateX(Math.PI / 2).translate(x, y, s * 0.18), red));
+        parts.push(finish(new THREE.CylinderGeometry(r * 0.26, r * 0.3, 0.07, 14).rotateX(Math.PI / 2).translate(x, y, s * 0.18), gold));
+      }
+      parts.push(box(0.42, 0.03, 0.022, 0.1, -1.09, { color: [0.75, 0.77, 0.78], metal: 1, rough: 0.25 }, s * 0.217)); // шатун
+    }
+    return parts;
+  },
+
+  balloon: (q) => {
+    const wide = 0.42;
+    const path = (s) => [0, -0.235 - s * 0.8];
+    const dome = (s, a) => {
+      const r = s < 0.42 ? wide * Math.sqrt(Math.max(0, 1 - (1 - s / 0.42) ** 2)) : lerp(wide, 0.1, ((s - 0.42) / 0.58) ** 1.5);
+      return r * (0.965 + 0.045 * Math.abs(Math.sin(a * 6)));
+    };
+    const gore = (own, look) => finish(strand(path, dome, { around: 48, rings: q(44), pick: (i) => (Math.floor(i / 4) % 2 === 0) === own }), look);
+    const cane = { color: [0.52, 0.29, 0.11], metal: 0.1, rough: 0.6 };
+    const parts = [
+      ...hook(-0.21, 0.055),
+      gore(true, { ...GLASS, metal: 0.75, rough: 0.16 }), gore(false, { color: [0.96, 0.94, 0.88], metal: 0.3, rough: 0.18 }),
+      finish(new THREE.TorusGeometry(0.1, 0.018, 8, 28).rotateX(Math.PI / 2).translate(0, -1.035, 0), SILK),
+      finish(new THREE.CylinderGeometry(0.115, 0.095, 0.16, q(24)).translate(0, -1.27, 0), cane), // корзина
+      finish(new THREE.TorusGeometry(0.113, 0.02, 8, 28).rotateX(Math.PI / 2).translate(0, -1.19, 0), { ...cane, color: [0.72, 0.45, 0.2] }),
+      finish(new THREE.TorusGeometry(0.104, 0.012, 8, 28).rotateX(Math.PI / 2).translate(0, -1.28, 0), { ...cane, color: [0.72, 0.45, 0.2] }),
+      finish(new THREE.ConeGeometry(0.035, 0.12, 12).translate(0, -1.09, 0), LAMP), // горелка
+    ];
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * TAU;
+      parts.push(finish(new THREE.CylinderGeometry(0.006, 0.006, 0.16, 5).translate(Math.sin(a) * 0.103, -1.11, Math.cos(a) * 0.103), { color: [0.9, 0.82, 0.62], rough: 0.7 }));
+      if (i % 2) parts.push(finish(egg(0.036, 0.05, 0.036, 10, 8).translate(Math.sin(a) * 0.14, -1.27, Math.cos(a) * 0.14), { tint: 1, metal: 0.4, rough: 0.35 }));
+    }
+    return parts;
+  },
 };
 
 // Готовая игрушка одной деталью. detail — подробность: на ёлке меньше, в коробке больше.
@@ -1570,11 +2061,13 @@ function toyGeometry(id, detail = 1) {
   return cache.get(key);
 }
 
-function toyMaterial() {
+function toyMaterial(snow) {
   const glow = { value: 0 };
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1, roughness: 1, map: paintAtlas(), side: THREE.DoubleSide });
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uLamp = glow;
+    sh.uniforms.uSnow = snow;
+    sh.uniforms.uSnowColor = { value: tone('--snow') };
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec3 aPaint;\nattribute vec4 aMat;\nvarying vec3 vPaint;\nvarying vec4 vMat;')
       .replace('#include <color_vertex>', `
@@ -1585,14 +2078,20 @@ function toyMaterial() {
           vPaint = aPaint;
         #endif`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uLamp;\nvarying vec3 vPaint;\nvarying vec4 vMat;')
+      .replace('#include <common>', '#include <common>\nuniform float uLamp, uSnow;\nuniform vec3 uSnowColor;\nvarying vec3 vPaint;\nvarying vec4 vMat;')
       .replace('#include <map_fragment>', `
         vec4 brush = texture2D(map, vMapUv);
         diffuseColor.rgb = mix(vPaint, brush.rgb, brush.a);`)
       .replace('#include <color_fragment>', '')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(vMat.z, 0.7, brush.a);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = mix(vMat.y, 0.0, brush.a);')
-      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance = vPaint * vMat.w * uLamp;');
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance = vPaint * vMat.w * uLamp * (1.0 - cap);')
+      .replace('#include <normal_fragment_maps>', `
+        // Во время снегопада сверху нарастает шапка.
+        float cap = smoothstep(0.0, 0.3, uSnow) * smoothstep(mix(1.0, 0.66, uSnow), mix(1.02, 0.8, uSnow), inverseTransformDirection(normal, viewMatrix).y);
+        diffuseColor.rgb = mix(diffuseColor.rgb, uSnowColor, cap);
+        roughnessFactor = mix(roughnessFactor, 0.9, cap);
+        metalnessFactor *= 1.0 - cap;`);
   };
   return { mat, glow };
 }
@@ -1759,6 +2258,71 @@ function makeShade() {
   return veil;
 }
 
+// Снегопад: хлопья летят в объёме вокруг ёлки, часть перед ней, часть за ней.
+// Всё движение считает видеокарта, поэтому снег почти ничего не стоит.
+function makeSnow() {
+  const N = LOW ? 520 : 1100;
+  const rand = seeded(31);
+  const place = new Float32Array(N * 3); // место в объёме, от -1 до 1
+  const own = new Float32Array(N * 4); // размер, скорость, фаза, очередь появления
+  for (let i = 0; i < N; i++) {
+    const big = rand() ** 4; // крупных хлопьев мало
+    place.set([rand() * 2 - 1, rand(), rand() * 2 - 1], i * 3);
+    own.set([lerp(0.07, 0.2, big), lerp(0.55, 0.95, rand()) + big * 0.35, rand() * TAU, rand()], i * 4);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(place, 3));
+  g.setAttribute('aOwn', new THREE.BufferAttribute(own, 4));
+  const snow = new THREE.Points(g, new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: {
+      uTime: { value: 0 },
+      uFall: { value: 0 }, // сила снегопада
+      uArea: { value: new THREE.Vector4(0, 5, 9, 6) }, // середина и половина размеров видимой части
+      uPx: { value: 1 },
+      uNear: { value: 0 },
+      uFocus: { value: 0 },
+      uQuiet: { value: [new THREE.Vector4(), new THREE.Vector4()] }, // где на экране текст: там снега почти нет
+      uColor: { value: tone('--snow') },
+    },
+    vertexShader: /* glsl */ `
+      attribute vec4 aOwn;
+      uniform float uTime, uFall, uPx, uNear, uFocus;
+      uniform vec4 uArea, uQuiet[2];
+      varying float vAlpha;
+      void main() {
+        float t = uTime * aOwn.y;
+        float fall = fract(position.y - t / (uArea.w * 2.0));
+        vec3 p = vec3(uArea.x + position.x * uArea.z, uArea.y + (fall * 2.0 - 1.0) * uArea.w, position.z * 5.5 + 1.0);
+        p.x += sin(t * 0.9 + aOwn.z) * 0.3 + sin(uTime * 0.21 + p.y * 0.35) * 0.45; // порхает и тянется по ветру
+        p.z += cos(t * 0.7 + aOwn.z * 1.7) * 0.3;
+        vec4 mv = viewMatrix * vec4(p, 1.0);
+        gl_Position = projectionMatrix * mv;
+        gl_PointSize = max(1.5, uPx * aOwn.x / -mv.z);
+        vAlpha = smoothstep(aOwn.w, aOwn.w + 0.2, uFall * 1.2) * mix(0.95, 0.6, smoothstep(0.1, 0.2, aOwn.x));
+        vAlpha *= 1.0 - uNear * smoothstep(uFocus - 0.6, uFocus - 0.1, p.z); // открытую игрушку снег не загораживает
+        vec2 at = gl_Position.xy / gl_Position.w * 0.5 + 0.5;
+        for (int i = 0; i < 2; i++) {
+          vec2 inside = smoothstep(uQuiet[i].xy - 0.03, uQuiet[i].xy, at) * (1.0 - smoothstep(uQuiet[i].zw, uQuiet[i].zw + 0.03, at));
+          vAlpha *= 1.0 - 0.88 * inside.x * inside.y;
+        }
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uColor;
+      varying float vAlpha;
+      void main() {
+        float d = length(gl_PointCoord - 0.5) * 2.0;
+        gl_FragColor = vec4(uColor, vAlpha * smoothstep(1.0, 0.25, d));
+        #include <colorspace_fragment>
+      }`,
+  }));
+  snow.frustumCulled = false;
+  snow.renderOrder = 5;
+  snow.visible = false;
+  return snow;
+}
+
 function makeBucket() {
   const g = new THREE.Group();
   const enamel = new THREE.MeshStandardMaterial({ color: tone('--bucket'), roughness: 0.22, metalness: 0 });
@@ -1809,6 +2373,11 @@ class Stage {
     this.scene.add(makeBucket());
     this.shade = makeShade();
     this.scene.add(this.shade);
+    this.snow = makeSnow();
+    this.scene.add(this.snow);
+    this.snowGoal = 0; // включён ли снегопад
+    this.fall = 0; // сколько хлопьев в воздухе
+    this.lying = 0; // сколько снега легло на ёлку
 
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x1f3a1f, 1);
     this.keyLight = new THREE.DirectionalLight(0xffffff, 2);
@@ -1838,6 +2407,32 @@ class Stage {
   setNight(on) {
     this.nightGoal = on ? 1 : 0;
     if (STILL) this.applyMood((this.night = this.nightGoal));
+  }
+
+  setSnow(on) {
+    this.snowGoal = on ? 1 : 0;
+    if (STILL) this.fall = this.lying = this.snowGoal;
+  }
+
+  // Блоки с текстом, за которыми снег почти не идёт.
+  quiet(blocks) {
+    this.snow.material.uniforms.uQuiet.value.forEach((u, i) => {
+      const box = blocks[i]?.getBoundingClientRect();
+      if (box) u.set(box.left / this.w, 1 - box.bottom / this.h, box.right / this.w, 1 - box.top / this.h);
+      else u.set(-1, -1, -1, -1);
+    });
+  }
+
+  // Снегопад усиливается и стихает постепенно. Ложится снег медленно, тает быстрее.
+  snowfall(dt) {
+    const go = (now, up, down) => (this.snowGoal > now ? Math.min(1, now + dt / up) : Math.max(this.snowGoal, now - dt / down));
+    this.fall = go(this.fall, 3, 2.5);
+    this.lying = go(this.lying, 24, 6);
+    this.tree.uniforms.uSnow.value = smooth(0, 1, this.lying);
+    const u = this.snow.material.uniforms;
+    u.uFall.value = this.fall;
+    u.uTime.value = this.time;
+    this.snow.visible = this.fall > 0;
   }
 
   applyMood(k) {
@@ -1931,6 +2526,12 @@ class Stage {
     u.uScale.value = 11.35 / (2 * tan * (z + dist)); // стена далеко, растёт медленнее игрушки
     this.tree.bulbUniforms.uPx.value =
       (this.h * this.renderer.getPixelRatio()) / (2 * tan);
+    // Снег заполняет всё, что видно на общем плане, с запасом по краям.
+    const snow = this.snow.material.uniforms;
+    snow.uArea.value.set(dx / whole, middle - dy / whole, (this.w / whole) * 0.6 + 0.8, (this.h / whole) * 0.6 + 0.8);
+    snow.uPx.value = this.tree.bulbUniforms.uPx.value;
+    snow.uNear.value = near;
+    snow.uFocus.value = z;
     // Вблизи всё, кроме игрушки, приглушаем: лампы, стену, хвою.
     this.tree.bulbUniforms.uHalo.value = lerp(0.95, 0.6, near);
     u.uGlowPower.value = lerp(MOODS.day.glow, MOODS.night.glow, this.night) * lerp(1, 0.5, near);
@@ -1979,13 +2580,14 @@ class Stage {
       tw.set(wave(0), wave(2.1), wave(4.2));
     }
     this.placeCamera(STILL ? 1 : 1 - Math.exp(-dt * 6));
+    this.snowfall(dt);
     for (const fn of this.onFrame) fn(dt);
     this.renderer.render(this.scene, this.camera);
   }
 
   start() {
-    // Полумрак нужен при первом нажатии. Рисуем его заранее, иначе полёт начнётся с заминки.
-    this.shade.visible = true;
+    // Полумрак и снег нужны по первому нажатию. Рисуем их заранее, иначе будет заминка.
+    this.shade.visible = this.snow.visible = true;
     this.renderer.render(this.scene, this.camera);
     let last = performance.now();
     let frames = 0;
@@ -2019,7 +2621,7 @@ const SIZE = 0.74; // размер игрушек на ёлке
 const STEP = 1.2; // насколько открытая игрушка выходит из хвои навстречу
 
 // Каким боком показать игрушку вблизи. Эти смотрят влево, их поворачиваем мордой к нам.
-const PROFILE = ['tractor', 'pig', 'fish', 'bird'];
+const PROFILE = ['tractor', 'pig', 'fish', 'bird', 'sheep', 'cow', 'train', 'boot'];
 const frontOf = (id) => (PROFILE.includes(id) ? 0.42 : -0.28);
 
 class Ornaments {
@@ -2028,7 +2630,7 @@ class Ornaments {
     this.spots = stage.tree.spots;
     this.owner = new Array(this.spots.length).fill(null);
     this.detail = LOW ? 0.5 : 0.64;
-    const { mat, glow } = toyMaterial();
+    const { mat, glow } = toyMaterial(stage.tree.uniforms.uSnow);
     this.mat = mat;
     this.glow = glow;
     this.items = [];
@@ -2037,7 +2639,6 @@ class Ornaments {
     this.hover = null;
     this.layers = new Map();
     this.fine = new Map(); // подробные модели для крупного плана
-    for (const t of TOYS) this.layers.set(t.id, this.makeLayer(t.id, this.detail, 24));
     stage.onFrame.push((dt) => this.frame(dt));
   }
 
@@ -2054,13 +2655,19 @@ class Ornaments {
     return mesh;
   }
 
+  // Слой одного вида игрушек. Собираем его, когда такая игрушка понадобилась.
+  layerOf(id) {
+    if (!this.layers.has(id)) this.layers.set(id, this.makeLayer(id, this.detail, 24));
+    return this.layers.get(id);
+  }
+
   // Слой, в котором рисуется игрушка: та, что подошла близко, рисуется подробнее.
   layerFor(o) {
     const id = o.data.toy;
-    if (o.near < 0.02) return this.layers.get(id);
+    if (o.near < 0.02) return this.layerOf(id);
     if (!this.fine.has(id)) this.fine.set(id, this.makeLayer(id, LOW ? 1 : 1.5, 4));
     const fine = this.fine.get(id);
-    return fine.count < 4 ? fine : this.layers.get(id);
+    return fine.count < 4 ? fine : this.layerOf(id);
   }
 
   // Ближайшая свободная ветка к сохранённому месту (угол и высота).
@@ -2152,7 +2759,7 @@ class Ornaments {
   }
 
   middle(item) {
-    const { min, max } = this.layers.get(item.data.toy).geometry.boundingBox;
+    const { min, max } = this.layerOf(item.data.toy).geometry.boundingBox;
     return (min.y + max.y) / 2;
   }
 
@@ -2261,7 +2868,7 @@ class Ornaments {
     const all = this.ghost ? [...this.items, this.ghost] : this.items;
     for (const o of all) need.set(o.data.toy, (need.get(o.data.toy) || 0) + 1);
     for (const [id, n] of need) {
-      const layer = this.layers.get(id);
+      const layer = this.layerOf(id);
       if (n <= layer.instanceMatrix.count) continue;
       this.stage.pivot.remove(layer); // не хватает места — заводим слой побольше
       layer.dispose();
@@ -2325,7 +2932,10 @@ class Ornaments {
 
     const dpr = renderer.getPixelRatio();
     const lamp = this.glow.value;
+    const { uSnow } = this.stage.tree.uniforms;
+    const snow = uSnow.value;
     this.glow.value = 0.5;
+    uSnow.value = 0; // в коробке снега нет
     renderer.setViewport(0, 0, size / dpr, size / dpr);
     renderer.setScissor(0, 0, size / dpr, size / dpr);
     renderer.setScissorTest(true);
@@ -2335,6 +2945,7 @@ class Ornaments {
     renderer.setScissorTest(false);
     renderer.setViewport(0, 0, this.stage.w, this.stage.h);
     this.glow.value = lamp;
+    uSnow.value = snow;
     const g = target.getContext('2d');
     g.clearRect(0, 0, target.width, target.height);
     g.drawImage(renderer.domElement, 0, renderer.domElement.height - size, size, size, 0, 0, target.width, target.height);
@@ -2528,10 +3139,12 @@ function arrange() {
     tag.style.transform = '';
   }
   stage.show(inset, mode === 'read' && toys.active ? toys.focusOf(toys.active) : null);
+  stage.quiet(mode === 'idle' ? document.querySelectorAll(big ? '.lead' : '.intro, .actions') : []);
 }
 
 /* ---------- Коробка ---------- */
 const thumbs = {};
+const TRAY = 15; // игрушек на одном ярусе
 
 function radio(group, value, label, checked) {
   const el = document.createElement('label');
@@ -2543,12 +3156,14 @@ function radio(group, value, label, checked) {
 }
 
 function buildBox() {
-  for (const t of TOYS) {
+  let tray;
+  for (const [i, t] of TOYS.entries()) {
+    if (i % TRAY === 0) $('cells').append(tray = Object.assign(document.createElement('div'), { className: 'tray' }));
     const el = radio('toy', t.id, t.name, t.id === choice.toy);
     const canvas = Object.assign(document.createElement('canvas'), { width: 220, height: 220 });
     el.append(document.createElement('span'), canvas);
     thumbs[t.id] = canvas;
-    $('cells').append(el);
+    tray.append(el);
   }
   for (const c of COLORS) {
     const el = radio('color', c.id, c.name, c.id === choice.color);
@@ -2559,6 +3174,31 @@ function buildBox() {
   }
   $('cells').addEventListener('change', (e) => choose(e.target.value, toyOf(e.target.value).color));
   $('tints').addEventListener('change', (e) => choose(choice.toy, e.target.value));
+  $('cells').addEventListener('scroll', trayButtons, { passive: true });
+  $('tray-back').onclick = () => showTray(trayNow() - 1, !STILL);
+  $('tray-next').onclick = () => showTray(trayNow() + 1, !STILL);
+}
+
+const trayNow = () => Math.round($('cells').scrollLeft / ($('cells').clientWidth || 1));
+
+function showTray(n, smoothly = false) {
+  $('cells').scrollTo({ left: n * $('cells').clientWidth, behavior: smoothly ? 'smooth' : 'instant' });
+  trayButtons();
+}
+
+function trayButtons() {
+  $('tray-back').hidden = trayNow() <= 0;
+  $('tray-next').hidden = trayNow() >= Math.ceil(TOYS.length / TRAY) - 1;
+}
+
+// Картинки остальных ярусов дорисовываем по одной за кадр, чтобы коробка открылась сразу.
+function drawLater(list) {
+  requestAnimationFrame(() => {
+    if (!list.length) return;
+    drawThumb(list[0].id);
+    stage.step(0);
+    drawLater(list.slice(1));
+  });
 }
 
 function drawThumb(id) {
@@ -2581,12 +3221,14 @@ function openBox() {
   opener = document.activeElement;
   if (!$('cells').children.length) {
     buildBox();
-    for (const t of TOYS) drawThumb(t.id);
+    for (const t of TOYS.slice(0, TRAY)) drawThumb(t.id);
+    drawLater(TOYS.slice(TRAY));
   }
   $('name').value ||= store.get('name', '');
   setMode('box');
   choose(choice.toy, choice.color);
   $('box').scrollTop = 0;
+  showTray(Math.floor(TOYS.findIndex((t) => t.id === choice.toy) / TRAY));
   $('cells').querySelector(':checked').focus({ preventScroll: true });
 }
 
@@ -2993,6 +3635,12 @@ if (toys) {
   };
   $('light').onclick = () => setLight($('light').getAttribute('aria-pressed') !== 'true');
   setLight(LIGHT_ON);
+  const setSnow = (on) => {
+    $('snow').setAttribute('aria-pressed', on);
+    stage.setSnow(on);
+  };
+  $('snow').onclick = () => setSnow($('snow').getAttribute('aria-pressed') !== 'true');
+  setSnow(SNOW_ON);
   stage.onFrame.push(tether);
   addEventListener('resize', () => { stage.resize(); arrange(); });
   load();
@@ -3007,7 +3655,7 @@ if (toys) {
   window.elka = { stage, toys }; // чтобы заглянуть внутрь из консоли
 } else {
   // Без WebGL показываем пожелания текстом.
-  document.querySelector('.actions').hidden = $('light').hidden = $('scene').hidden = true;
+  document.querySelector('.actions').hidden = $('light').hidden = $('snow').hidden = $('scene').hidden = true;
   const list = Object.assign(document.createElement('div'), { className: 'flat-list' });
   const line = (text) => Object.assign(document.createElement('p'), { textContent: glue(text) });
   list.append(line('Этот браузер не показывает трёхмерную ёлку. Чтобы повесить игрушку, откройте страницу в другом браузере или на телефоне.'));
