@@ -68,6 +68,8 @@
   --card-edge: #dcc095;
   --card-ink: #22330f;
   --danger: #b3261e;        /* ошибки и «Снять с ёлки» */
+  --heart: #e5253c;         /* сердце «нравится» */
+  --heart-light: #fdeaea;   /* кнопка под ним, когда сердце стоит */
 
   /* Шрифты и ширина коробки */
   --type: 'Marmelad', 'Trebuchet MS', sans-serif;
@@ -296,9 +298,10 @@ textarea:focus { background-image: repeating-linear-gradient(transparent 0 30px,
 .read:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
 .read .close { position: absolute; right: 4px; top: 22px; color: var(--ink-soft); }
 .wish { font-size: 24px; min-height: 64px; margin-top: 18px; white-space: pre-line; overflow-wrap: anywhere; }
-.from { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-top: 12px; }
-.from b { font-weight: 400; font-size: 20px; overflow-wrap: anywhere; }
-.from time { flex: none; font-size: 15px; color: var(--ink-soft); }
+.from { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; margin-top: 12px; line-height: 1.25; }
+.from p { min-width: 0; }
+.from b { display: block; font-weight: 400; font-size: 20px; overflow-wrap: anywhere; }
+.from time { font-size: 15px; color: var(--ink-soft); }
 .read footer { display: flex; align-items: center; margin: 8px -10px -4px; font-size: 16px; color: var(--ink-soft); }
 .turn { position: relative; width: 44px; height: 44px; color: var(--ink); }
 .turn::before {
@@ -308,6 +311,28 @@ textarea:focus { background-image: repeating-linear-gradient(transparent 0 30px,
 .turn.next::before { transform: translateX(-2px) rotate(225deg); }
 .take { margin-left: auto; min-height: 44px; padding: 0 10px; color: var(--danger); }
 .take:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+/* ---------- Сердце ---------- */
+.like {
+  flex: none; min-width: 64px; height: 44px; padding: 0 11px;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  border-radius: 22px; box-shadow: 0 0 0 1px var(--paper-line) inset;
+  font-size: 17px; color: var(--ink-soft); touch-action: manipulation;
+  transition: background .2s, box-shadow .2s;
+}
+.like span:empty { display: none; }
+.like[aria-pressed='true'] { background: var(--heart-light); box-shadow: none; color: var(--ink); }
+.like:disabled { min-width: 0; padding: 0; opacity: 1; box-shadow: none; } /* своё пожелание: только счёт */
+.heart {
+  width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.7;
+  stroke-linecap: round; stroke-linejoin: round; transition: transform .25s cubic-bezier(.2, 1.6, .4, 1);
+}
+.heart .shine { stroke: none; }
+.like:is([aria-pressed='true'], :disabled) .heart, .heart.fly { fill: var(--heart); stroke: var(--heart); }
+.like:is([aria-pressed='true'], :disabled) .shine, .heart.fly .shine { fill: none; stroke: #fff; }
+@media (hover: hover) { .like:hover:not(:disabled) .heart { transform: scale(1.14); } }
+.heart.fly { position: fixed; z-index: 7; margin: -13px; pointer-events: none; }
+.read .error { margin-top: 8px; font-size: 15px; line-height: 1.35; color: var(--danger); text-wrap: pretty; }
 
 /* ---------- Список для администратора ---------- */
 .list {
@@ -493,7 +518,14 @@ body[data-light='on'] .lead { --accent: var(--accent-light); }
 <article class="tag read" id="read" aria-label="Пожелание" tabindex="-1" hidden>
   <button class="close" id="close-read" aria-label="Закрыть"></button>
   <p class="wish" id="read-wish"></p>
-  <p class="from"><b id="read-name"></b><time id="read-date"></time></p>
+  <div class="from">
+    <p><b id="read-name"></b><time id="read-date"></time></p>
+    <button class="like" id="like" aria-pressed="false" aria-label="Нравится" title="Нравится">
+      <svg class="heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.8C5.4 15.9 2.4 12.7 2.4 9 2.4 6 4.6 3.8 7.4 3.8c1.9 0 3.6 1 4.6 2.7 1-1.7 2.7-2.7 4.6-2.7 2.8 0 5 2.2 5 5.2 0 3.7-3 6.9-9.6 11.8z"/><path class="shine" d="M5.6 9c0-1.2.8-2.1 1.9-2.2"/></svg>
+      <span id="like-count"></span>
+    </button>
+  </div>
+  <p class="error" id="like-error" role="alert"></p>
   <footer>
     <button class="turn" id="prev" aria-label="Предыдущее пожелание"></button>
     <span id="read-count"></span>
@@ -2953,7 +2985,7 @@ class Ornaments {
 }
 
 /* ==================================================================
-   ОБЩАЯ БАЗА: прочитать, повесить, снять, удалить
+   ОБЩАЯ БАЗА: прочитать, повесить, снять, удалить, поставить сердце
    ================================================================== */
 const FIELDS = 'id,toy,color,name,wish,angle,height,created_at';
 
@@ -2988,6 +3020,10 @@ const hangToy = (w) =>
   });
 
 const takeToy = (id, key) => call('/rpc/take_toy', { p_id: id, p_key: key });
+
+// Сердца: сколько их у пожеланий; поставить своё или убрать.
+const loadLikes = (which) => call(`/likes?select=wish_id,n&wish_id=${which}`);
+const sendLike = (id, on) => call('/rpc/like_wish', { p_id: id, p_me: me, p_on: on });
 
 // Для администратора: проверить ключ, удалить любое пожелание, получить их все.
 const adminCheck = (key) => call('/rpc/admin_check', { p_key: key });
@@ -3064,6 +3100,7 @@ async function load() {
   try {
     put(await loadWishes(toys.capacity), false);
     watch();
+    freshen();
   } catch (e) {
     console.error(e);
     $('status').innerHTML = 'Пожелания не&nbsp;загрузились. <button type="button">Попробовать ещё раз</button>';
@@ -3083,6 +3120,7 @@ function watch() {
     try {
       if (++polls % 3) {
         put(await loadSince(wishes.at(-1)?.id ?? 0), true);
+        if (reading) freshen(reading);
         return;
       }
       const before = wishes; // то, что повесят, пока ждём ответа, не трогаем
@@ -3090,6 +3128,7 @@ function watch() {
       const ids = new Set(fresh.map((w) => w.id));
       for (const w of [...before]) if (!ids.has(w.id) && w.id !== reading) drop(w.id);
       put(fresh, true);
+      freshen();
     } catch { /* нет сети — попробуем в следующий раз */ }
   };
   setInterval(tick, 20000);
@@ -3316,6 +3355,9 @@ function read(id) {
   $('take').hidden = !mine[id] && !admin;
   $('take').textContent = mine[id] ? glue('Снять с ёлки') : 'Удалить';
   delete $('take').dataset.sure;
+  $('like-error').textContent = '';
+  drawLike();
+  freshen(id);
   toys.active = item || null;
   setMode('read');
   if (item) stage.faceTo(toys.spots[item.spot].angle);
@@ -3359,6 +3401,100 @@ async function take() {
     b.textContent = glue(e.reason === 'admin' ? 'Ключ не подошёл' : 'Не вышло, ещё раз?');
   } finally {
     b.disabled = false;
+  }
+}
+
+/* ---------- Сердце: нравится или нет ---------- */
+// Входа на странице нет, поэтому людей различаем по случайному номеру браузера:
+// у пожелания от одного человека одно сердце.
+const me = store.get('me', '') || '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) =>
+  (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16));
+store.set('me', me);
+
+const likes = new Map(); // номер пожелания → сколько сердец, по данным базы
+const liked = store.get('likes', {}); // номера, где стоит своё и база об этом знает
+const wanted = new Map(); // нажали только что, ответа ещё нет: номер → поставить или убрать
+let accepted = 0; // сколько наших нажатий база приняла, пока страница открыта
+let queue = Promise.resolve(); // отправляем по одному, чтобы быстрые нажатия не обгоняли друг друга
+
+const LIKE_REASONS = {
+  gone: 'Это пожелание уже сняли с ёлки',
+  slow: 'За этот час поставили слишком много сердец. Попробуйте чуть позже',
+};
+
+const isLiked = (id) => (wanted.has(id) ? wanted.get(id) : !!liked[id]);
+
+// На чужом пожелании это кнопка, на своём — счёт, если сердца уже есть.
+function drawLike() {
+  const own = !!mine[reading];
+  const on = isLiked(reading);
+  const n = Math.max(0, (likes.get(reading) ?? 0) - !!liked[reading]) + on;
+  $('like').hidden = own && !n;
+  $('like').disabled = own;
+  $('like').setAttribute('aria-pressed', on);
+  $('like').setAttribute('aria-label', n ? `Нравится, ${n}` : 'Нравится');
+  $('like-count').textContent = n || '';
+}
+
+// Свежий счёт для одного пожелания или для всех, что висят на ёлке.
+async function freshen(id) {
+  if (!wishes.length) return;
+  const before = accepted;
+  try {
+    const list = await loadLikes(id ? `eq.${id}` : `gte.${Math.min(...wishes.map((w) => w.id))}`);
+    if (before !== accepted) return; // пока ждали, база приняла наше сердце: этот ответ устарел
+    for (const r of list) likes.set(r.wish_id, r.n);
+    if (reading) drawLike();
+  } catch { /* без счёта ёлка тоже работает, спросим в следующий раз */ }
+}
+
+function like() {
+  const id = reading;
+  const on = !isLiked(id);
+  wanted.set(id, on);
+  $('like-error').textContent = '';
+  drawLike();
+  if (on) cheer();
+  queue = queue.then(async () => {
+    if (wanted.get(id) !== on) return; // уже передумали
+    try {
+      likes.set(id, await sendLike(id, on));
+      accepted++;
+      if (on) liked[id] = 1;
+      else delete liked[id];
+      store.set('likes', liked);
+    } catch (e) {
+      console.error(e);
+      if (reading === id && wanted.get(id) === on) {
+        $('like-error').textContent = glue(LIKE_REASONS[e.reason] || 'Не сохранилось. Проверьте интернет и нажмите ещё раз');
+      }
+    }
+    if (wanted.get(id) === on) wanted.delete(id);
+    if (reading) drawLike();
+  });
+}
+
+// Сердечки взлетают от кнопки, игрушка качается в ответ.
+function cheer() {
+  if (STILL) return;
+  if (toys.active) toys.active.va += 2.6;
+  const heart = $('like').querySelector('.heart');
+  const from = heart.getBoundingClientRect();
+  heart.animate([{ transform: 'scale(.6)' }, { transform: 'scale(1.35)' }, { transform: 'none' }], 380);
+  for (let i = 0; i < 7; i++) {
+    const bit = heart.cloneNode(true);
+    bit.classList.add('fly');
+    bit.style.left = `${from.left + from.width / 2}px`;
+    bit.style.top = `${from.top + from.height / 2}px`;
+    document.body.append(bit);
+    const x = (i - 3) * 17 + (Math.random() - 0.5) * 22;
+    const y = -80 - Math.random() * 110;
+    const at = (k, up, size) => `translate(${x * k}px, ${y * up}px) rotate(${x * k * 0.4}deg) scale(${size})`;
+    bit.animate([
+      { transform: at(0, 0, 0.3), opacity: 1 },
+      { transform: at(0.85, 0.9, 0.9), opacity: 1, offset: 0.78 },
+      { transform: at(1, 1, 0.75), opacity: 0 },
+    ], { duration: 850 + Math.random() * 450, easing: 'cubic-bezier(.15, .7, .3, 1)', fill: 'both' }).onfinish = () => bit.remove();
   }
 }
 
@@ -3614,6 +3750,7 @@ if (toys) {
   $('prev').onclick = () => turnPage(-1);
   $('next').onclick = () => turnPage(1);
   $('take').onclick = take;
+  $('like').onclick = like;
   $('open-list').onclick = openList;
   $('close-list').onclick = closeAll;
   $('leave-admin').onclick = leaveAdmin;
