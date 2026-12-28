@@ -18,7 +18,7 @@
   Что где искать (поиск по словам в кавычках):
     «ЦВЕТА»      фон, акцент, хвоя, гирлянда, бумага, картон
     «ТЕКСТЫ»     заголовок, кнопки, подписи
-    «НАСТРОЙКИ»  игрушки и подсказки к ним, цвета стекла, пожелания для примера
+    «НАСТРОЙКИ»  общая база, размер ёлки, игрушки и подсказки к ним, цвета стекла
     «ФОРМЫ»      из чего собрана каждая игрушка
 
   В самом конце лежат шрифты и библиотека three.js. Их менять не нужно.
@@ -285,6 +285,33 @@ textarea:focus { background-image: repeating-linear-gradient(transparent 0 30px,
 .take { margin-left: auto; min-height: 44px; padding: 0 10px; color: var(--danger); }
 .take:hover { text-decoration: underline; text-underline-offset: 4px; }
 
+/* ---------- Список для администратора ---------- */
+.list {
+  position: fixed; z-index: 6; right: 28px; top: 28px; bottom: 28px; width: var(--panel);
+  display: flex; flex-direction: column;
+  color: var(--ink); background: var(--paper);
+  box-shadow: 0 24px 60px rgb(0 20 5 / .55);
+  animation: list-in .42s cubic-bezier(.2, .8, .3, 1);
+}
+@keyframes list-in { from { transform: translateX(60px); opacity: 0; } }
+.list header { display: flex; align-items: center; justify-content: space-between; padding: 12px 8px 0 22px; }
+.list h2 { font-size: 25px; line-height: 1.15; }
+#list-note { padding: 2px 22px 12px; font-size: 15px; line-height: 1.35; color: var(--ink-soft); text-wrap: pretty; }
+#list-note.bad { color: var(--danger); }
+.list ol {
+  flex: 1; margin: 0; padding: 0 22px; overflow: auto; overscroll-behavior: contain;
+  list-style: none; border-block: 1px solid var(--paper-line);
+}
+.list li { display: flex; align-items: flex-start; gap: 14px; padding: 12px 0; content-visibility: auto; contain-intrinsic-size: auto 72px; }
+.list li + li { border-top: 1px solid var(--paper-line); }
+.list li div { flex: 1; min-width: 0; }
+.list li p { font-size: 17px; line-height: 1.35; white-space: pre-line; overflow-wrap: anywhere; }
+.list li small { display: block; margin-top: 3px; font-size: 15px; color: var(--ink-soft); overflow-wrap: anywhere; }
+.list li button { flex: none; min-width: 68px; min-height: 44px; margin: -9px 0; font-size: 17px; color: var(--danger); text-align: right; }
+.list li button:hover, .list footer button { text-decoration: underline; text-underline-offset: 4px; }
+.list footer { padding: 4px 22px 6px; }
+.list footer button { min-height: 44px; font-size: 16px; color: var(--ink-soft); }
+
 #thread { position: fixed; inset: 0; z-index: 4; width: 100%; height: 100%; pointer-events: none; }
 #thread path { fill: none; stroke: #f0e2bb; stroke-width: 1.8; filter: drop-shadow(0 2px 1px rgb(0 20 5 / .5)); }
 #thread circle {
@@ -321,6 +348,7 @@ body[data-light='on'] .lead { --accent: var(--accent-light); }
   }
   .actions .tag-btn { flex: 1; max-width: 340px; padding-right: 16px; font-size: clamp(17px, 4.9vw, 20px); }
   #read-all { max-width: 92px; padding: 0; font-size: 16px; line-height: 1.3; text-align: left; }
+  #open-list { flex: 1 0 100%; min-height: 44px; font-size: 16px; }
   #status { flex: 1 0 100%; margin: 0; padding: 8px 0 0; text-align: center; font-size: 15px; line-height: 1.35; }
   body:not([data-mode='idle']) :is(.intro, .actions) { opacity: 0; visibility: hidden; }
   .switch { right: 18px; top: calc(16px + env(safe-area-inset-top)); width: 48px; height: 68px; }
@@ -331,6 +359,7 @@ body[data-light='on'] .lead { --accent: var(--accent-light); }
     padding: 12px 16px 0; animation-name: sheet-in;
   }
   @keyframes sheet-in { from { transform: translateY(40%); opacity: 0; } }
+  .list { inset: 0; width: auto; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); animation-name: sheet-in; }
   .cells { padding: 6px; }
   .box-foot { bottom: 0; margin: 0 -16px; padding: 12px 16px calc(14px + env(safe-area-inset-bottom)); }
   .box-foot .hint, #hang { display: none; }
@@ -384,6 +413,7 @@ body[data-light='on'] .lead { --accent: var(--accent-light); }
   <nav class="actions">
     <button class="tag-btn" id="open-box">Повесить игрушку</button>
     <button class="plain-btn" id="read-all" hidden>Читать пожелания</button>
+    <button class="plain-btn" id="open-list" hidden>Управление пожеланиями</button>
     <p id="status" role="status"></p>
   </nav>
 </div>
@@ -402,11 +432,11 @@ body[data-light='on'] .lead { --accent: var(--accent-light); }
       <div id="tints" role="radiogroup" aria-label="Цвет"></div>
     </div>
     <div class="tag">
-      <label for="wish">Пожелание коллегам</label>
+      <label for="wish">Пожелание коллегам, его увидят все</label>
       <textarea id="wish" rows="4" maxlength="200" required aria-describedby="left"></textarea>
       <div class="sign">
         <label for="name">От кого</label>
-        <input id="name" maxlength="40" placeholder="Имя или отдел" autocomplete="given-name" required>
+        <input id="name" maxlength="40" placeholder="Имя без фамилии" autocomplete="given-name" required>
         <span id="left" aria-live="polite"></span>
       </div>
     </div>
@@ -440,6 +470,16 @@ body[data-light='on'] .lead { --accent: var(--accent-light); }
   </footer>
 </article>
 
+<aside class="list" id="list" aria-label="Все пожелания" hidden>
+  <header>
+    <h2>Все пожелания</h2>
+    <button class="close" id="close-list" aria-label="Закрыть список"></button>
+  </header>
+  <p id="list-note" role="status"></p>
+  <ol id="list-rows"></ol>
+  <footer><button id="leave-admin">Выйти из управления</button></footer>
+</aside>
+
 <noscript><p class="nojs">Чтобы увидеть ёлку, включите JavaScript в браузере.</p></noscript>
 
 <script type="module">
@@ -447,13 +487,13 @@ body[data-light='on'] .lead { --accent: var(--accent-light); }
    НАСТРОЙКИ
    ================================================================== */
 
-// Общая база пожеланий. Пока адрес пустой, страница работает как черновик:
-// ёлка наряжена примерами, ваши игрушки остаются в этом браузере
-// и никуда не отправляются.
-const BASE = { url: '', key: '' };
-
-// Сколько игрушек-примеров висит на черновике. 0 — пустая ёлка.
-const EXAMPLES = 60;
+// Общая база: здесь лежат пожелания всех, кто повесил игрушку. Ключ открытый, по нему
+// можно только читать и вешать. Удалять может автор и администратор, чья ссылка входа
+// лежит в файле «вход-админа.txt».
+const BASE = {
+  url: 'https://ikdyqldzinfurnlzzzyn.supabase.co',
+  key: 'sb_publishable_o6ixL8UVdD51z1zc2Z9gvA_6U0U1tCN',
+};
 
 // С чего начинать: false — вечер и гирлянда, true — свет уже включён.
 const LIGHT_ON = false;
@@ -495,25 +535,6 @@ const COLORS = [
   { id: 'rose', name: 'Розовый', hex: '#ee6f9f' },
 ];
 
-// Придуманные пожелания для черновика: кто и что.
-const WISHES = [
-  ['Аня, кредитный отдел', 'Пусть времени хватит на главное, а остальное подождёт'],
-  ['Тимур, ИТ', 'Меньше созвонов, больше прогулок'],
-  ['Лена, агробизнес', 'Хорошей погоды всем, кто сеет, и всем, кто ждёт'],
-  ['Марина, бухгалтерия', 'Пусть всё сходится до копейки и до шести вечера'],
-  ['Лёша, разработка', 'Чтобы всё взлетело с первого раза. Ну ладно, со второго'],
-  ['Даша, отдел кадров', 'Хочу, чтобы все мои были рядом и никуда не спешили'],
-  ['Соня, маркетинг', 'Котёнка!!!'],
-  ['Рустам, Уфа', 'Мира, тепла и хороших новостей каждый день'],
-  ['Катя, контакт-центр', 'Пусть звонят только с добрыми вестями'],
-  ['Дядя Коля, гараж', 'Урожая. И чтобы внуки приехали летом'],
-  ['Оля, риски', 'Любви без рисков и черновиков'],
-  ['Женя, аналитика', 'Увидеть море. И северное сияние. И выспаться'],
-  ['Паша, дизайн', 'Чтобы на всё хватало сил, а на ерунду не хватало времени'],
-  ['Вика, Казань', 'Пусть дома пахнет мандаринами до самого марта'],
-  ['Игорь, безопасность', 'Спокойных ночей и скучных дежурств'],
-];
-
 /* ==================================================================
    ОБЩЕЕ
    ================================================================== */
@@ -522,7 +543,6 @@ const TAU = Math.PI * 2;
 const DEG = Math.PI / 180;
 const $ = (id) => document.getElementById(id);
 
-const DRAFT = !BASE.url;
 const STILL = matchMedia('(prefers-reduced-motion: reduce)').matches; // в системе отключены анимации
 const TOUCH = matchMedia('(pointer: coarse)').matches;
 const LOW = TOUCH || (navigator.hardwareConcurrency || 8) <= 4; // слабее устройство — меньше иголок
@@ -2322,7 +2342,7 @@ class Ornaments {
 }
 
 /* ==================================================================
-   ОБЩАЯ БАЗА: работает, когда в настройках указан адрес
+   ОБЩАЯ БАЗА: прочитать, повесить, снять, удалить
    ================================================================== */
 const FIELDS = 'id,toy,color,name,wish,angle,height,created_at';
 
@@ -2334,6 +2354,7 @@ async function call(path, body) {
       method: body ? 'POST' : 'GET',
       headers: { apikey: BASE.key, ...(body && { 'Content-Type': 'application/json' }) },
       body: body && JSON.stringify(body),
+      cache: 'no-store',
       signal: stop.signal,
     });
     const data = await res.json().catch(() => null);
@@ -2357,6 +2378,18 @@ const hangToy = (w) =>
 
 const takeToy = (id, key) => call('/rpc/take_toy', { p_id: id, p_key: key });
 
+// Для администратора: проверить ключ, удалить любое пожелание, получить их все.
+const adminCheck = (key) => call('/rpc/admin_check', { p_key: key });
+const adminRemove = (key, id) => call('/rpc/admin_remove', { p_key: key, p_id: id });
+async function loadAll() {
+  const all = [];
+  for (;;) { // база отдаёт не больше тысячи за раз
+    const part = await call(`/wishes?select=${FIELDS}&order=id.desc&limit=1000&offset=${all.length}`);
+    all.push(...part);
+    if (part.length < 1000) return all;
+  }
+}
+
 /* ==================================================================
    СТРАНИЦА: коробка, бирка, нажатия
    ================================================================== */
@@ -2369,10 +2402,11 @@ const store = {
   },
 };
 
-const mine = store.get(DRAFT ? 'draft-mine' : 'mine', {}); // номер игрушки → ключ, чтобы снять свою
+const mine = store.get('keys', {}); // номер игрушки → ключ, чтобы снять свою
+const gone = new Set(); // снятые с этой страницы: обратно их не вешаем
 const choice = { toy: TOYS[0].id, color: TOYS[0].color };
 let wishes = []; // от старых к новым
-let mode = 'idle'; // idle — ёлка, box — коробка, place — выбор ветки, read — чтение
+let mode = 'idle'; // idle — ёлка, box — коробка, place — выбор ветки, read — чтение, list — список
 let reading = null; // номер открытого пожелания
 let opener = null; // куда вернуть фокус
 let stage;
@@ -2385,41 +2419,17 @@ try {
   console.error(e);
 }
 
-function examples(n) {
-  const start = Date.now() - n * 3600e3;
-  return Array.from({ length: n }, (_, i) => {
-    const toy = TOYS[(i * 7 + Math.floor(i / TOYS.length)) % TOYS.length];
-    const [name, wish] = WISHES[i % WISHES.length];
-    return {
-      id: i + 1, toy: toy.id, name, wish,
-      color: i % 2 ? toy.color : COLORS[(i * 5 + 1) % COLORS.length].id,
-      angle: (i * 271.7) % 360,
-      height: 0.95 * (1 - Math.sqrt(1 - ((i * 0.5698402909 + 0.3) % 1) * 0.97)),
-      created_at: new Date(start + i * 3600e3).toISOString(),
-    };
-  });
-}
-
-// Какие игрушки повесили с этого устройства. Черновик помнит их целиком.
-function remember() {
-  if (DRAFT) store.set('draft', wishes.filter((w) => mine[w.id]));
-  store.set(DRAFT ? 'draft-mine' : 'mine', mine);
-}
-
 function report() {
   const n = wishes.length;
   $('read-all').hidden = !n;
   $('read-all').textContent = `Читать ${n} ${plural(n, 'пожелание', 'пожелания', 'пожеланий')}`;
-  let note = '';
-  if (!n) note = 'Ёлка ещё пустая. Ваша игрушка будет первой.';
-  else if (DRAFT) note = `Черновик: ${EXAMPLES ? 'пожелания придуманы, ' : ''}ваши игрушки видны только вам`;
-  $('status').textContent = glue(note);
+  $('status').textContent = n ? '' : glue('Ёлка ещё пустая. Ваша игрушка будет первой.');
   if (mode === 'idle') arrange();
 }
 
 function put(list, pop) {
   for (const raw of list) {
-    if (wishes.some((o) => o.id === raw.id)) continue;
+    if (gone.has(raw.id) || wishes.some((o) => o.id === raw.id)) continue;
     const w = { ...raw, toy: toyOf(raw.toy).id, color: tintOf(raw.color).id };
     wishes.push(w);
     if (!toys.add(w, pop)) {
@@ -2439,10 +2449,6 @@ function drop(id) {
 }
 
 async function load() {
-  if (DRAFT) {
-    put([...examples(EXAMPLES), ...store.get('draft', [])], false);
-    return;
-  }
   $('status').textContent = 'Загружаем пожелания…';
   try {
     put(await loadWishes(toys.capacity), false);
@@ -2455,7 +2461,7 @@ async function load() {
 }
 
 // Чужие игрушки появляются сами: раз в 20 секунд спрашиваем новые,
-// раз в 4 минуты сверяемся целиком, потому что игрушку могли снять.
+// раз в минуту сверяемся целиком, потому что игрушку могли снять или удалить.
 let watching = false;
 function watch() {
   if (watching) return;
@@ -2464,13 +2470,14 @@ function watch() {
   const tick = async () => {
     if (document.hidden) return;
     try {
-      if (++polls % 12) {
+      if (++polls % 3) {
         put(await loadSince(wishes.at(-1)?.id ?? 0), true);
         return;
       }
+      const before = wishes; // то, что повесят, пока ждём ответа, не трогаем
       const fresh = await loadWishes(toys.capacity);
       const ids = new Set(fresh.map((w) => w.id));
-      for (const w of [...wishes]) if (!ids.has(w.id) && w.id !== reading) drop(w.id);
+      for (const w of [...before]) if (!ids.has(w.id) && w.id !== reading) drop(w.id);
       put(fresh, true);
     } catch { /* нет сети — попробуем в следующий раз */ }
   };
@@ -2485,11 +2492,12 @@ function setMode(next) {
   $('box').hidden = next !== 'box';
   $('placing').hidden = next !== 'place';
   $('read').hidden = next !== 'read';
+  $('list').hidden = next !== 'list';
   if (next !== 'read') {
     reading = null;
     toys.active = null;
   }
-  if (next === 'idle' || next === 'read') toys.dropGhost();
+  if (next !== 'box' && next !== 'place') toys.dropGhost();
   stage.idle = next === 'idle';
   arrange();
 }
@@ -2505,8 +2513,8 @@ function arrange() {
   } else if (mode === 'idle') {
     const text = document.querySelector('.intro').getBoundingClientRect();
     inset = { t: text.bottom + 8, b: document.querySelector('.actions').offsetHeight };
-  } else if (mode === 'box' && big) {
-    inset = { r: $('box').offsetWidth + 20 };
+  } else if ((mode === 'box' || mode === 'list') && big) {
+    inset = { r: $(mode).offsetWidth + 20 };
   } else if (mode === 'place') {
     inset = { t: 12, b: $('placing').offsetHeight };
   } else if (mode === 'read' && big) {
@@ -2624,17 +2632,15 @@ async function hang() {
   $('placing-error').textContent = '';
   try {
     Object.assign(data, toys.placeOf(toys.ghost));
-    const { key, ...saved } = DRAFT
-      ? { id: Date.now(), key: 'черновик', created_at: new Date().toISOString() }
-      : await hangToy(data);
+    const { key, ...saved } = await hangToy(data);
     const w = { ...data, ...saved };
     mine[w.id] = key;
     store.set('name', w.name);
     $('wish').value = '';
     count();
     toys.dropGhost();
+    store.set('keys', mine);
     put([w], true);
-    remember();
     read(w.id);
   } catch (e) {
     console.error(e);
@@ -2665,8 +2671,8 @@ function read(id) {
   $('read-date').textContent = new Date(w.created_at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }).replace(' ', '\u00a0');
   $('read-count').textContent = `${wishes.length - wishes.indexOf(w)}\u00a0из\u00a0${wishes.length}`;
   for (const b of ['prev', 'next']) $(b).disabled = wishes.length < 2;
-  $('take').hidden = !mine[id];
-  $('take').textContent = glue('Снять с ёлки');
+  $('take').hidden = !mine[id] && !admin;
+  $('take').textContent = mine[id] ? glue('Снять с ёлки') : 'Удалить';
   delete $('take').dataset.sure;
   toys.active = item || null;
   setMode('read');
@@ -2679,26 +2685,136 @@ function turnPage(by) {
   if (i >= 0) read(wishes[(i - by + wishes.length) % wishes.length].id);
 }
 
+// Удаляем со второго нажатия, первое только переспрашивает.
+function sure(button, question) {
+  if (button.dataset.sure) return true;
+  button.dataset.sure = 1;
+  button.textContent = question;
+  return false;
+}
+
+// Убрать игрушку у всех: автор убирает свою, администратор любую.
+async function remove(id) {
+  const own = mine[id] && await takeToy(id, mine[id]);
+  if (!own && admin) await adminRemove(admin, id);
+  gone.add(id);
+  delete mine[id];
+  store.set('keys', mine);
+  drop(id);
+}
+
 async function take() {
   const b = $('take');
-  if (!b.dataset.sure) {
-    b.dataset.sure = 1;
-    b.textContent = 'Точно снять?';
-    return;
-  }
   const id = reading;
+  if (!sure(b, mine[id] ? 'Точно снять?' : 'Точно удалить?')) return;
   b.disabled = true;
   try {
-    if (!DRAFT) await takeToy(id, mine[id]);
-    delete mine[id];
+    await remove(id);
     closeAll();
-    drop(id);
-    remember();
     report();
-  } catch {
-    b.textContent = glue('Не снялась, ещё раз?');
+  } catch (e) {
+    console.error(e);
+    b.textContent = glue(e.reason === 'admin' ? 'Ключ не подошёл' : 'Не вышло, ещё раз?');
   } finally {
     b.disabled = false;
+  }
+}
+
+/* ---------- Управление для администратора ---------- */
+// Вход по ссылке вида …/#admin=ключ. Браузер ключ запоминает, а из адресной строки
+// он сразу пропадает, чтобы случайно не уйти кому-нибудь вместе со ссылкой.
+let admin = '';
+
+function setAdmin(key) {
+  admin = key;
+  $('open-list').hidden = !key;
+  if (mode === 'idle') arrange();
+}
+
+async function enterAdmin() {
+  const fromLink = new URLSearchParams(location.hash.slice(1)).get('admin');
+  if (fromLink) {
+    store.set('admin', fromLink);
+    try { history.replaceState(null, '', location.pathname + location.search); } catch { /* файл открыт с диска */ }
+  }
+  const key = fromLink || store.get('admin', '');
+  if (!key) return;
+  try {
+    const fits = await adminCheck(key);
+    if (!fits) store.set('admin', '');
+    setAdmin(fits ? key : '');
+    if (!fits && fromLink) $('status').textContent = glue('Эта ссылка администратора больше не действует');
+  } catch (e) {
+    console.error(e); // нет сети: ключ сохранён, проверим при следующем открытии
+  }
+}
+
+function leaveAdmin() {
+  store.set('admin', '');
+  closeAll();
+  setAdmin('');
+}
+
+function listNote(text, bad = false) {
+  $('list-note').textContent = glue(text);
+  $('list-note').classList.toggle('bad', bad);
+}
+
+function countRows() {
+  const n = $('list-rows').children.length;
+  listNote(n
+    ? `${n} ${plural(n, 'пожелание', 'пожелания', 'пожеланий')}, сначала новые. Удалённое пропадёт у всех в течение минуты.`
+    : 'Пока ни одного пожелания');
+}
+
+function listRow(w) {
+  const el = (tag, textContent) => Object.assign(document.createElement(tag), { textContent });
+  const when = new Date(w.created_at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+  const row = el('li', '');
+  const text = el('div', '');
+  const button = el('button', 'Удалить');
+  text.append(el('p', glue(w.wish)), el('small', `${glue(w.name)}, ${when}`));
+  row.append(text, button);
+  button.onclick = async () => {
+    if (!sure(button, 'Точно?')) {
+      setTimeout(() => { // передумали
+        if (button.disabled) return;
+        delete button.dataset.sure;
+        button.textContent = 'Удалить';
+      }, 4000);
+      return;
+    }
+    button.disabled = true;
+    try {
+      await remove(w.id);
+      row.remove();
+      report();
+      countRows();
+    } catch (e) {
+      console.error(e);
+      button.disabled = false;
+      delete button.dataset.sure;
+      button.textContent = 'Удалить';
+      listNote(e.reason === 'admin'
+        ? 'Ключ администратора не подошёл. Откройте ссылку входа ещё раз.'
+        : 'Не удалилось. Проверьте интернет и попробуйте ещё раз.', true);
+    }
+  };
+  return row;
+}
+
+async function openList() {
+  opener = document.activeElement;
+  $('list-rows').replaceChildren();
+  listNote('Загружаем…');
+  setMode('list');
+  $('close-list').focus({ preventScroll: true });
+  try {
+    $('list-rows').replaceChildren(...(await loadAll()).map(listRow));
+    countRows();
+  } catch (e) {
+    console.error(e);
+    listNote('Список не загрузился. Закройте его и откройте ещё раз.', true);
   }
 }
 
@@ -2856,6 +2972,10 @@ if (toys) {
   $('prev').onclick = () => turnPage(-1);
   $('next').onclick = () => turnPage(1);
   $('take').onclick = take;
+  $('open-list').onclick = openList;
+  $('close-list').onclick = closeAll;
+  $('leave-admin').onclick = leaveAdmin;
+  addEventListener('hashchange', enterAdmin);
   $('wish').oninput = () => { count(); $('error').textContent = ''; };
   $('name').oninput = () => { $('error').textContent = ''; };
   $('form').onsubmit = (e) => {
@@ -2876,6 +2996,7 @@ if (toys) {
   stage.onFrame.push(tether);
   addEventListener('resize', () => { stage.resize(); arrange(); });
   load();
+  enterAdmin();
   arrange();
   stage.placeCamera(1);
   stage.start();
@@ -2891,7 +3012,7 @@ if (toys) {
   const line = (text) => Object.assign(document.createElement('p'), { textContent: glue(text) });
   list.append(line('Этот браузер не показывает трёхмерную ёлку. Чтобы повесить игрушку, откройте страницу в другом браузере или на телефоне.'));
   document.body.append(list);
-  Promise.resolve(DRAFT ? examples(Math.min(EXAMPLES, WISHES.length)) : loadWishes(200))
+  loadWishes(200)
     .then((all) => list.append(...all.reverse().map((w) => line(`${w.wish} — ${w.name}`))))
     .catch(() => list.append(line('Пожелания не загрузились. Обновите страницу.')));
 }
